@@ -85,6 +85,20 @@
         rect(grass + 1, y - 2, 2, 2, "#526e52");
       }
     }
+    const bank = Math.floor((distance + carY - height - 30) / 118);
+    for (let n = bank; n <= bank + 3; n++) {
+      const station = n * 118;
+      const y = carY + distance - station;
+      const side = (n & 1) ? -1 : 1;
+      const x = roadCenter(station) + side * 143;
+      // Small banks of tires on the outside of the course.
+      for (let row = 0; row < 3; row++) {
+        const by = y + row * 6;
+        rect(x, by, 11, 5, "#19282b");
+        rect(x + 1, by, 8, 2, row === 1 ? "#ac805e" : "#818c84");
+        rect(x + 3, by + 2, 4, 2, "#273438");
+      }
+    }
     for (const line of [0, finishAt]) {
       const y = Math.round(carY + distance - line);
       if (y < -10 || y > height + 5) continue;
@@ -110,7 +124,8 @@
       ctx.save();
       ctx.translate(Math.round(position), carY);
       ctx.rotate(Math.max(-.16, Math.min(.16, (target - position) * .004)));
-      ctx.drawImage(car, -14, -21, 28, 43);
+      rect(-11, -10, 25, 30, "#253037");
+      ctx.drawImage(car, -15, -23, 30, 46);
       ctx.restore();
     }
     if (flash > 0) {
