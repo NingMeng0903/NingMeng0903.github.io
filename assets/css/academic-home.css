@@ -30,7 +30,7 @@
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-padding-top: 5.7rem; scrollbar-gutter: stable; }
+html { scroll-padding-top: 4.15rem; scrollbar-gutter: stable; }
 body { margin: 0; font: 400 1rem/1.6 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -93,10 +93,11 @@ h1, h2, h3 { text-wrap: balance; }
 .primary-action:hover { background: #fff; }
 .quiet-action { color: #e4eaed; padding: .2rem 0; border-bottom: 1px solid #667784; }
 .hero-art { position: relative; margin: 0 -5% 0 -7%; min-width: 0; height: clamp(390px, 33.5vw, 521px); }
-.art-window { position: absolute; inset: -2% -2% 1.15rem; mix-blend-mode: screen; }
+.art-window { position: absolute; inset: -2% -2% 1.15rem; mix-blend-mode: screen; -webkit-mask-image: linear-gradient(to bottom, #000 4%, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 4%, #000 80%, transparent 100%); }
 .glass-sculpture { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: radial-gradient(ellipse 76% 76% at 50% 49%, #000 59%, #000e 77%, transparent 100%); mask-image: radial-gradient(ellipse 76% 76% at 50% 49%, #000 59%, #000e 77%, transparent 100%); transform: perspective(1000px) translate3d(calc(var(--pointer-x,0) * 6px), calc(var(--hero-p,0) * 36px + var(--pointer-y,0) * 4px),0) rotate(calc(var(--hero-p,0) * -4deg)) rotateY(calc(var(--pointer-x,0) * 4deg)) scale(calc(1 - var(--hero-p,0) * .11)); }
 .hero-art figcaption { position: absolute; right: 3.5%; bottom: .3rem; display: flex; align-items: center; gap: .55rem; color: #a9bbc6; font: .75rem/1.3 var(--mono); letter-spacing: .015em; }
 .caption-slash { color: #608797; }
+.glass-glint { opacity: .46; mix-blend-mode: screen; pointer-events: none; filter: brightness(1.45); --sheen: linear-gradient(112deg, transparent calc(var(--glint, 9%) - 10%), #000 var(--glint, 9%), transparent calc(var(--glint, 9%) + 10%)); -webkit-mask-image: var(--sheen); mask-image: var(--sheen); }
 .caption-rule { width: 1.6rem; height: 1px; background: #658593; }
 .affiliation { position: relative; display: flex; gap: clamp(2.5rem, 6.5vw, 6rem); padding: 1.1rem 0 1.35rem; border-top: 1px solid rgba(192, 219, 233, .18); }
 .affiliation > div { display: grid; gap: .1rem; }
@@ -212,7 +213,7 @@ h1, h2, h3 { text-wrap: balance; }
   .honors-list li { grid-template-columns: 3.7rem 1fr; gap: .7rem; }
 }
 @media (max-width: 650px) {
-  html { scroll-padding-top: 4.8rem; }
+  html { scroll-padding-top: 3.65rem; }
   .shell { width: calc(100% - 2.5rem); }
   .mast-inner { min-height: 3.65rem; grid-template-columns: 1fr auto auto; gap: .6rem; }
   .brand { font-size: 1.03rem; }
@@ -268,6 +269,7 @@ h1, h2, h3 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy, .glass-sculpture, .motion-plane, .paper-figure img { transform: none !important; }
   .dock-road, .dock-scene img { animation: none; }
+  .glass-glint { display: none; }
 }
 @media print {
   .mast, .pit-dock, .race-dialog, .hero-art, .hero-actions, .skip { display: none !important; }

@@ -38,7 +38,9 @@
     });
 
     if (reduced.matches) return;
-    hero.style.setProperty("--hero-p", clamp(-heroBounds.top / heroBounds.height).toFixed(4));
+    const heroProgress = clamp(-heroBounds.top / heroBounds.height);
+    hero.style.setProperty("--hero-p", heroProgress.toFixed(4));
+    hero.style.setProperty("--glint", (9 + 91 * heroProgress + 5 * pointerX).toFixed(2) + "%");
     hero.style.setProperty("--pointer-x", pointerX.toFixed(3));
     hero.style.setProperty("--pointer-y", pointerY.toFixed(3));
     reveal.forEach(element => {

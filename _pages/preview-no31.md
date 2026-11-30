@@ -18,6 +18,7 @@ sitemap: false
       <figure class="hero-art">
         <div class="art-window">
           <img class="glass-sculpture" src="{{ '/images/home/acoustic-glass.webp' | relative_url }}" alt="" width="1200" height="900" fetchpriority="high">
+          <img class="glass-sculpture glass-glint" src="{{ '/images/home/acoustic-glass.webp' | relative_url }}" alt="" width="1200" height="900" aria-hidden="true">
         </div>
         <figcaption><span class="caption-rule"></span>Ultrasound field <span class="caption-slash">/</span> Glass study</figcaption>
       </figure>
