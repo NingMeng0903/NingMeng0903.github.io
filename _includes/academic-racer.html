@@ -1,0 +1,24 @@
+<button class="pit-dock" id="race-launch" type="button" aria-haspopup="dialog" aria-controls="race-dialog" aria-label="Drive No. 31, open the slalom game" hidden>
+  <span class="dock-scene" aria-hidden="true"><i class="dock-road"></i><img src="{{ '/images/home/31-isometric.png' | relative_url }}" alt="" width="110" height="58"></span>
+  <span class="dock-label">Drive <b>No. 31</b></span>
+</button>
+<dialog class="race-dialog" id="race-dialog" aria-labelledby="race-title">
+  <div class="game-header">
+    <div><p class="eyebrow">Formula Student <span>/</span> No. 31</p><h2 id="race-title">Slalom sprint</h2></div>
+    <button class="game-close" type="button" aria-label="Close racing game" autofocus><span aria-hidden="true">×</span></button>
+  </div>
+  <div class="race-hud">
+    <span>Gates <b id="race-gates">0 / 10</b></span><span>Time <b id="race-time">0.0 s</b></span>
+    <button class="game-pause" type="button" hidden>Pause</button>
+  </div>
+  <div class="race-stage">
+    <canvas id="race-track" width="400" height="228" tabindex="0" aria-label="Slalom course. Steer with the mouse, touch, or left and right arrow keys." data-car="{{ '/images/home/31-top.png' | relative_url }}"></canvas>
+    <div class="race-overlay">
+      <h3 id="race-message">Between the cones.</h3>
+      <p id="race-detail">Steer through ten gates. Each missed gate adds a two-second penalty.</p>
+      <button id="race-start" type="button">Start run</button>
+    </div>
+  </div>
+  <div class="game-foot"><span>Mouse, drag, or <kbd>←</kbd> <kbd>→</kbd> to steer</span><span id="race-best">Best —</span></div>
+  <p class="sr-only" id="race-announcer" role="status" aria-live="polite"></p>
+</dialog>

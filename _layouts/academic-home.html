@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{ site.title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  {% if page.preview %}<meta name="robots" content="noindex,follow">{% endif %}
+  <meta name="theme-color" content="#080c13">
+  <meta property="og:title" content="{{ site.title | escape }}">
+  <meta property="og:description" content="{{ page.description | escape }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/images/home/acoustic-glass.webp' | absolute_url }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="icon" href="{{ '/images/favicon.svg' | relative_url }}">
+  <link rel="preload" as="font" type="font/woff2" href="{{ '/assets/fonts/instrument-sans-latin.woff2' | relative_url }}" crossorigin>
+  <script>
+    (() => {
+      let theme;
+      try { theme = localStorage.getItem("theme"); } catch {}
+      document.documentElement.dataset.theme = ["light", "dark"].includes(theme)
+        ? theme : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ '/assets/css/academic-home.css' | relative_url }}">
+  <script defer src="{{ '/assets/js/academic-home.js' | relative_url }}"></script>
+  <script defer src="{{ '/assets/js/academic-racer.js' | relative_url }}"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast" data-hero="true">
+    <div class="mast-inner shell">
+      <a class="brand" href="#top" aria-label="Pei Liu, back to the top">
+        <span class="signal-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>{{ site.author.name | escape }}</span>
+      </a>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-controls="section-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="section-nav" id="section-nav" aria-label="Sections">
+        <a href="#research--publications">Research</a>
+        <a href="#about-me">About</a>
+        <a href="#education">Education</a>
+        <a href="#award--honors">Honors</a>
+      </nav>
+      <div class="mast-tools">
+        <button class="theme-toggle" type="button" aria-label="Dark reading theme" aria-pressed="false" title="Switch reading theme" hidden><span aria-hidden="true"></span></button>
+        <a class="contact-link" href="mailto:{{ site.author.email | escape }}">Contact</a>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"></div>
+  </header>
+  <main id="main" tabindex="-1">{{ content }}</main>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>&copy; {{ site.time | date: '%Y' }} {{ site.author.name | escape }}</span>
+      <div class="footer-links">
+        <a href="https://github.com/{{ site.author.github | escape }}">GitHub</a>
+        <a href="https://www.linkedin.com/in/{{ site.author.linkedin | escape }}">LinkedIn</a>
+        <a href="{{ '/sitemap.xml' | relative_url }}">Sitemap</a>
+      </div>
+    </div>
+    <p class="shell colophon">Built with <a href="https://jekyllrb.com/">Jekyll</a>, <a href="https://github.com/academicpages/academicpages.github.io">AcademicPages</a> &amp; <a href="https://mademistakes.com/work/minimal-mistakes-jekyll-theme/">Minimal Mistakes</a>. Updated {{ site.time | date: '%Y-%m-%d' }}.</p>
+  </footer>
+  {% include academic-racer.html %}
+</body>
+</html>
