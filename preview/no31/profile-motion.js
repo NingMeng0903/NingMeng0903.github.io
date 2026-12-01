@@ -25,7 +25,7 @@ export function createProfileScene(reduced) {
   const layers=[titleLayer,proseLayer,figureLayer];
   const reveals = Array.from(document.querySelectorAll("[data-reveal], .record li"), el => {
     const type=el.dataset.reveal || "record";
-    const layer=type==="image" ? figureLayer : type==="heading" ? titleLayer : proseLayer;
+    const layer=type==="paper" ? figureLayer : type==="heading" ? titleLayer : proseLayer;
     return {el,type,layer,top:0,x:NaN,y:NaN,opacity:NaN};
   });
   let run=0, start=0, simpleGate=0, reading=null, first=true, needsSync=true;
@@ -195,13 +195,12 @@ export function createProfileScene(reduced) {
     if (reduced.matches) return;
     for (const record of reveals) {
       const top=record.top-record.layer.y, height=viewHeight;
-      const entrance=record.type==="paper" ? .93 : 1;
-      const visible=ease(clamp((height*entrance-top)/(height*.24),0,1));
+      const visible=ease(clamp((height-top)/(height*.24),0,1));
       const rise=1-visible;
-      const image=record.type==="image", heading=record.type==="heading";
-      const drift=image ? 9*clamp((top-height*.4)/(height*.65),-1,1) : 0;
-      const lag=(scrollTop-record.layer.y)*(image ? .23 : heading ? .10 : .065);
-      const depth=image ? 30 : record.type==="paper" ? 23 : heading ? 16 : 11;
+      const paper=record.type==="paper", heading=record.type==="heading";
+      const drift=paper ? 9*clamp((top-height*.4)/(height*.65),-1,1) : 0;
+      const lag=(scrollTop-record.layer.y)*(paper ? .23 : heading ? .10 : .065);
+      const depth=paper ? 30 : heading ? 16 : 11;
       const x=heading ? +(-headingSlide*rise).toFixed(2) : 0;
       const y=+(rise*depth+drift+lag).toFixed(2);
       const opacity=+(.20+.80*visible).toFixed(3);
