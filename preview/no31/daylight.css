@@ -90,6 +90,9 @@ img { display: block; max-width: 100%; }
 .focus { grid-area: focus; --move: var(--focus-move); --size: var(--copy-size); margin-top: 1.3rem; color: var(--muted); font-size: clamp(1.12rem,1.53vw,1.38rem); line-height: 1.45; letter-spacing: -.018em; max-width: 28rem; }
 .portrait-lens { grid-area: face; align-self: center; --pan: var(--face-pan,0px); --move: var(--face-move); --size: var(--face-move); --curve: var(--face-bow); position: relative; top: var(--face-rest-y,0px); width: 108px; height: 108px; border-radius: 50%; }
 .portrait { width: 100%; height: 100%; object-fit: cover; object-position: 43% 38%; border-radius: inherit; }
+.portrait-lens { appearance: none; padding: 0; margin: 0; border: 0; background: transparent; opacity: 1; user-select: none; -webkit-user-select: none; }
+.portrait-lens:enabled { cursor: pointer; touch-action: manipulation; }
+.sunflower-garden { position: fixed; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; pointer-events: none; }
 .portrait-lens::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(ellipse at var(--glint-x,28%) -26%,rgba(255,255,255,.17),transparent 56%); box-shadow: inset 0 0 0 .6px rgba(255,255,255,.38),0 .8px 3px rgba(44,53,62,.09); }
 .bio-copy { grid-area: bio; margin-top: 1.3rem; --move: var(--copy-move); --size: var(--copy-size); }
 .biography p, .record p, .authors { font-size: 1.0625rem; line-height: 1.55; letter-spacing: -.016em; }
@@ -200,7 +203,7 @@ main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(-
 }
 @media print {
   :root { color: black; }
-  .sky, .pet-car, .header, .skip, .intro-track[data-stage]::after { display: none !important; }
+  .sky, .pet-car, .sunflower-garden, .header, .skip, .intro-track[data-stage]::after { display: none !important; }
   .intro-track[data-stage] .introduction { position: static; }
   .intro-piece, [data-reveal], .record li { transform: none !important; opacity: 1 !important; animation: none !important; }
   .measure { width: 100%; }

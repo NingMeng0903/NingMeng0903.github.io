@@ -1,6 +1,51 @@
-import {createAurora} from "./aurora-silk.js?v=7";
+import {createAurora} from "./aurora-silk.js?v=8";
 import {createProfileScene} from "./profile-motion.js?v=9";
 import {connectSectionTravel} from "./section-travel.js?v=2";
+
+function connectPortraitGarden(portrait, reduced, readPointer) {
+  const wide=matchMedia("(min-width: 801px)");
+  const canvas=document.querySelector(".sunflower-garden");
+  const status=document.getElementById("garden-status");
+  let clicks=0, ticket=0, waiting=false, stop=null, assets=null;
+  function reset() {
+    ticket++; clicks=0; waiting=false;
+    if (stop) stop();
+    stop=null; status.textContent="";
+  }
+  function availability() {
+    portrait.disabled=!wide.matches || document.documentElement.hasAttribute("data-profile-reading");
+    if (!wide.matches) reset();
+    else if (portrait.disabled) clicks=0;
+  }
+  portrait.addEventListener("click",async ()=>{
+    if (portrait.disabled || waiting || stop) return;
+    if (!assets) {
+      assets=import("./sunflowers.js?v=1").then(async ({loadHeads,playGarden})=>
+        ({heads:await loadHeads(),playGarden})
+      ).catch(()=>{ assets=null; return null; });
+    }
+    if (++clicks<7) return;
+    clicks=0; waiting=true;
+    const id=++ticket, ready=await assets;
+    if (id!==ticket) return;
+    waiting=false;
+    if (!ready || document.hidden || !wide.matches) return;
+    stop=ready.playGarden(canvas,ready.heads,reduced.matches,readPointer,()=>{
+      stop=null; status.textContent="";
+    });
+    if (stop) status.textContent="A small garden of sunflowers is in bloom.";
+  });
+  portrait.addEventListener("keydown",e=>{
+    if (e.repeat && (e.key==="Enter" || e.key===" ")) e.preventDefault();
+  });
+  document.addEventListener("keydown",e=>{ if (e.key==="Escape" && (waiting || stop)) reset(); });
+  document.addEventListener("visibilitychange",()=>{ if (document.hidden) reset(); });
+  window.addEventListener("pagehide",reset);
+  wide.addEventListener("change",availability);
+  reduced.addEventListener("change",reset);
+  document.addEventListener("profileviewchange",availability);
+  availability();
+}
 
 (() => {
   const header=document.querySelector(".header");
@@ -16,8 +61,9 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
   const scene=createProfileScene(reduced);
   let progress=0, active=-1, geometryPending=0, layoutPending=0;
   let targetX=0,targetY=0, pointerX=0,pointerY=0, travel=0;
-  let introTravel=0, glint=-1;
+  let introTravel=0, glint=-1, targetTone=0, tone=0, stillTone=NaN;
   let frame=0, last=0, time=0;
+  connectPortraitGarden(lens,reduced,()=>[targetX,targetY]);
   const selectedDestination=connectSectionTravel(header,nav,sections,reduced,trackScroll);
   function readPage() {
     geometryPending=0;
@@ -27,9 +73,24 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
     scene.update(offset,height);
     progress=clamp(offset/Math.max(1,full-height),0,1);
     const threshold=header.offsetHeight+.2*height;
-    let current=0;
-    sections.forEach((s,i)=>{ if (s.getBoundingClientRect().top<=threshold) current=i; });
+    const readingLine=header.offsetHeight+clamp(height*.032,16,32);
+    let current=0, previousTop=0;
+    targetTone=0;
+    sections.forEach((s,i)=>{
+      const top=s.getBoundingClientRect().top;
+      if (top<=threshold) current=i;
+      if (i) {
+        const span=Math.max(1,Math.min(height*.65,(top-previousTop)*.72));
+        const f=clamp(1-(top-readingLine)/span,0,1);
+        targetTone+=f*f*(3-2*f);
+      }
+      previousTop=top;
+    });
     if (offset+height>=full-2) current=sections.length-1;
+    if (reduced.matches && sky && (Number.isNaN(stillTone) || Math.abs(targetTone-stillTone)>.025)) {
+      stillTone=targetTone;
+      sky.draw(0,0,0,0,0,0,stillTone);
+    }
     const chosen=selectedDestination();
     if (chosen>=0) current=chosen;
     if (active!==current) {
@@ -70,7 +131,8 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
       // An immediate fraction gives the light a short impulse. The rest of
       // its deformation settles behind the portrait, even after the wheel stops.
       const lightFold=.17*scene.fraction+.83*introTravel;
-      sky.draw(time,travel,pointerX,pointerY,lightFold,clamp(distance*3,-1,1));
+      tone+=(targetTone-tone)*(1-Math.exp(-dt*5));
+      sky.draw(time,travel,pointerX,pointerY,lightFold,clamp(distance*3,-1,1),tone);
     }
     schedule();
   }
@@ -78,9 +140,10 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
     if (frame) cancelAnimationFrame(frame);
     frame=0; last=0;
     if (document.hidden || !sky) return;
-    if (reduced.matches) { sky.draw(0,0,0,0); return; }
+    tone=targetTone;
+    if (reduced.matches) { stillTone=tone; sky.draw(0,0,0,0,0,0,tone); return; }
     travel=progress; introTravel=scene.fraction;
-    sky.draw(time,travel,pointerX,pointerY,introTravel);
+    sky.draw(time,travel,pointerX,pointerY,introTravel,0,tone);
     schedule();
   }
   function resize() {

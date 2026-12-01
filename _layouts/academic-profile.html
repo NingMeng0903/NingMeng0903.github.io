@@ -42,7 +42,7 @@ layout: null
           <p class="focus intro-piece">My research focuses on robotic perception, control, and manipulation.</p>
         </div>
         <div class="biography">
-          <div class="portrait-lens intro-piece"><img class="portrait" src="{{ '/images/profile.png' | relative_url }}" width="1280" height="1280" alt="Pei Liu" decoding="async" fetchpriority="high"></div>
+          <button class="portrait-lens intro-piece" type="button" disabled aria-label="Pei Liu's portrait"><img class="portrait" src="{{ '/images/profile.png' | relative_url }}" width="1280" height="1280" alt="Pei Liu" decoding="async" fetchpriority="high" draggable="false"></button>
           <p class="bio-copy intro-piece">I studied Automotive Engineering at the Technical University of Munich and conducted my master’s research at the University of Hong Kong under the supervision of <a href="https://mech.hku.hk/academic-staff/jiang-z-l/">Prof. Zhongliang Jiang</a> and <a href="https://www.ce.cit.tum.de/en/air/people/prof-dr-ing-habil-alois-knoll/">Prof. Alois Knoll</a>.</p>
           <div class="social intro-piece">
             <a href="mailto:{{ site.author.email | escape }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 5h16a2 2 0 0 1 2 2v.5l-10 6.2L2 7.5V7a2 2 0 0 1 2-2Zm18 4.3V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.3l9.2 5.7a1.5 1.5 0 0 0 1.6 0Z"/></svg><span>Email</span></a>
@@ -78,6 +78,8 @@ layout: null
     </section>
   </main>
   <footer class="measure footer"><span>© {{ site.time | date: '%Y' }} {{ site.author.name | escape }}</span><span>{{ site.author.location | escape }}</span><a href="mailto:{{ site.author.email | escape }}">Contact</a></footer>
+  <canvas class="sunflower-garden" hidden aria-hidden="true"></canvas>
+  <span class="sr-only" id="garden-status" role="status"></span>
   <p class="sr-only" id="car-help">Drag to steer. Release to park. With the car focused, use the arrow keys to drive and Home to return to the bottom edge.</p>
   <button type="button" hidden id="pet-car" class="pet-car" aria-label="No. 31 Formula Student car" aria-describedby="car-help"><canvas class="car-model" width="104" height="104" aria-hidden="true"></canvas></button>
 </body>

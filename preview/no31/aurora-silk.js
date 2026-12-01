@@ -11,6 +11,15 @@ function ease(v) {
   return x * x * (3 - 2 * x);
 }
 
+// Optical density adjustments at the two ends of the sheet, in reading order.
+// About retains the original mint and lilac. Only the light field changes hue.
+const sectionDyes = [
+  [0, 0, 0, 0, 0, 0],
+  [7, 12, -14, 7, -5, 4],
+  [-13, -5, 12, 1, -26, 15],
+  [-37, 12, 24, -22, -7, 13]
+];
+
 // All randomness is sampled once, never inside the animation loop. Advection of
 // smooth noise through independent channels changes shape, thickness and exposure.
 function lightField(seed) {
@@ -182,8 +191,11 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
     }
   }
 
-  function draw(time, scroll, mouseX, mouseY, fold=0, speed=0) {
+  function draw(time, scroll, mouseX, mouseY, fold=0, speed=0, section=0) {
     if (!image) return;
+    const position=clamp(section,0,sectionDyes.length-1), index=Math.floor(position);
+    const from=sectionDyes[index], to=sectionDyes[Math.min(index+1,sectionDyes.length-1)];
+    const dye=from.map((value,i)=>value+(to[i]-value)*(position-index));
     const {width:w,height:h,data}=image;
     const span=clamp(.78+aspect*.17,.84,1.14);
     const origin=.5-.5*span+mouseX*.031;
@@ -239,7 +251,10 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         *(.60+.40*rearSpot)*(1-.12*scroll);
       const violet=ease((u-.43+roll.color)/.41+.11*layers(u*1.5,.038*t,20));
       const blue=bell(u-(.54+.05*noise(.038*t,35)),256/.24);
-      const r=57-21*violet+3*blue,g=13+31*violet+7*blue,b=26-17*violet-9*blue;
+      const dr=dye[0]+(dye[3]-dye[0])*violet, dg=dye[1]+(dye[4]-dye[1])*violet, db=dye[2]+(dye[5]-dye[2])*violet;
+      const r=57-21*violet+3*blue+dr,g=13+31*violet+7*blue+dg,b=26-17*violet-9*blue+db;
+      const rearR=44-10*violet+.70*dr, rearG=20+15*violet+.70*dg, rearB=10-6*violet+.70*db;
+      const veinR=42-14*violet+.55*dr, veinG=16+13*violet+.55*dg, veinB=17-8*violet+.55*db;
       sampleBranches(u,x,edge-wide*.12,t);
       for (let y=0,i=x*4;y<h;y++,i+=4*w) {
         const v=(y+.5)/h, a=v-edge, z=v-rear;
@@ -259,9 +274,9 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         const sparks=Math.min(1.3,shine[y])*transmission;
         const vein=Math.min(.70,ink[y])*transmission;
         const dither=(((x&1)*2+(y&1))^((x>>1^y>>1)&1))*.21-.315;
-        const red = r*front+(44-10*violet)*narrow+22*ambient+(42-14*violet)*vein-39*sparks;
-        const green = g*front+(20+15*violet)*narrow+12*ambient+(16+13*violet)*vein-32*sparks;
-        const blueInk = b*front+(10-6*violet)*narrow+11*ambient+(17-8*violet)*vein-19*sparks;
+        const red = r*front+rearR*narrow+22*ambient+veinR*vein-39*sparks;
+        const green = g*front+rearG*narrow+12*ambient+veinG*vein-32*sparks;
+        const blueInk = b*front+rearB*narrow+11*ambient+veinB*vein-19*sparks;
         // A soft shoulder compresses only the deepest overlapping folds so the
         // quietest text and links can pass over any randomly generated caustic.
         const density=.2126*red+.7152*green+.0722*blueInk;
