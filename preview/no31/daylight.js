@@ -1,4 +1,4 @@
-import {createProfileScene} from "./profile-motion.js?v=2";
+import {createProfileScene} from "./profile-motion.js?v=3";
 
 (() => {
   const header=document.querySelector(".header");

@@ -47,7 +47,7 @@ export function createProfileScene(reduced) {
       el.style.setProperty("--growth",(scale-1).toFixed(5));
     };
     const phone=window.matchMedia("(max-width: 650px)").matches;
-    let enhanced=!reduced.matches && available>=376;
+    let enhanced=!reduced.matches && available>=(phone ? 376 : 230);
     if (enhanced && phone) {
       const gutter=clamp(viewport*.052,14,28);
       const width=viewport-2*gutter, x=gutter-frame.left;
@@ -71,13 +71,21 @@ export function createProfileScene(reduced) {
       const leftWidth=(width-gap)*.557, rightWidth=width-gap-leftWidth;
       const rightX=margin+leftWidth+gap;
       const sn=Math.min(1.83,leftWidth/n.w), sf=Math.min(1.49,leftWidth/f.w);
-      const sp=clamp(viewport*.132,132,185)/p.w;
-      const sc=Math.min(1.235,rightWidth/c.w), sl=Math.min(1.15,rightWidth/l.w);
+      let sp=clamp(viewport*.132,132,185)/p.w;
+      let sc=Math.min(1.235,rightWidth/c.w), sl=Math.min(1.15,rightWidth/l.w);
       const nameGap=clamp(available*.028,15,28);
-      const portraitGap=clamp(available*.031,17,29), socialGap=clamp(available*.014,9,15);
+      let portraitGap=clamp(available*.031,17,29), socialGap=clamp(available*.014,9,15);
       const leftH=n.h*sn+nameGap+f.h*sf;
-      const rightH=p.h*sp+portraitGap+c.h*sc+socialGap+l.h*sl;
-      enhanced=Math.max(leftH,rightH)<=available-32;
+      let rightH=p.h*sp+portraitGap+c.h*sc+socialGap+l.h*sl;
+      if (rightH>available-32) {
+        // Low landscape windows can keep the large name while the portrait column uses less height.
+        const minimum=p.h+8+c.h+4+l.h;
+        const fit=clamp((available-18-minimum)/Math.max(1,rightH-minimum),0,1);
+        sp=1+(sp-1)*fit; sc=1+(sc-1)*fit; sl=1+(sl-1)*fit;
+        portraitGap=8+(portraitGap-8)*fit; socialGap=4+(socialGap-4)*fit;
+        rightH=p.h*sp+portraitGap+c.h*sc+socialGap+l.h*sl;
+      }
+      enhanced=Math.max(leftH,rightH)<=available-14;
       if (enhanced) {
         const y=Math.max(12,(available-57-leftH)*.49);
         const py=Math.max(12,(available-57-rightH)*.49);
