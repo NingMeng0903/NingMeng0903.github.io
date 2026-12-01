@@ -1,22 +1,26 @@
 import {createCarRenderer} from "./no31-model.js";
+import {createDriveBy} from "./no31-pass.js?v=1";
 
-const car = document.getElementById("pet-car");
-const render = createCarRenderer(car.querySelector("canvas"));
-if (render && window.PointerEvent) attachCar();
-
-function attachCar() {
+export function createPageCar(reduced) {
+  const car=document.getElementById("pet-car");
+  const render=createCarRenderer(car.querySelector("canvas"));
+  if (!render || !window.PointerEvent) return () => {};
   const clamp = (n, low, high) => Math.max(low, Math.min(high,n));
-  const parkingAngle = Math.PI*.86;
+  const parkingAngle = .34;
   const arrows = new Set(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"]);
   const keys = new Set();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let view;
   let x=0, y=0, half=0, left=0, right=0, top=0, bottom=0;
   let angle=parkingAngle, goal=parkingAngle, parked=true;
+  let paintedAngle=NaN;
   let pointer=null, grabX=0, grabY=0, sampleX=0, sampleY=0;
   let hoverBlocked=false, frame=0, previous=0;
 
-  function position() {
-    car.style.transform = "translate3d("+(x-half).toFixed(2)+"px,"+(y-half).toFixed(2)+"px,0)";
+  function position(scale=1) {
+    car.style.transform = "translate3d("+(x-half).toFixed(2)+"px,"+(y-half).toFixed(2)+"px,0) scale("+scale.toFixed(4)+")";
+  }
+  function draw(heading) {
+    if (heading!==paintedAngle) { render(heading); paintedAngle=heading; }
   }
   function moveTo(nextX,nextY) {
     nextX=clamp(nextX,left,right);
@@ -49,7 +53,7 @@ function attachCar() {
     const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
     const step=reduced.matches || Math.abs(delta)<.003 ? delta :
       clamp(delta*(1-Math.exp(-dt*19)), -dt*11, dt*11);
-    if (Math.abs(step)>.000001) { angle+=step; render(angle); }
+    if (Math.abs(step)>.000001) { angle+=step; draw(angle); }
     if (Math.abs(delta-step)>.000001 || dx || dy) schedule();
     else if (!frame) {
       previous=0;
@@ -57,15 +61,17 @@ function attachCar() {
     }
   }
   function resize() {
-    if (car.hidden) return;
-    half=car.offsetWidth/2;
     const v=window.visualViewport, style=getComputedStyle(car);
+    half=(parseFloat(style.getPropertyValue("--side")) || 86)/2;
     const safe=side=>parseFloat(style.getPropertyValue("--safe-"+side))||0;
     const ox=v?.offsetLeft||0, oy=v?.offsetTop||0;
+    const width=v?.width||document.documentElement.clientWidth, height=v?.height||window.innerHeight;
     left=ox+half+safe("left"); top=oy+half+safe("top");
-    right=Math.max(left,ox+(v?.width||document.documentElement.clientWidth)-half-safe("right"));
-    bottom=Math.max(top,oy+(v?.height||window.innerHeight)-half-safe("bottom"));
-    x=parked ? Math.max(left,right-14) : clamp(x,left,right);
+    right=Math.max(left,ox+width-half-safe("right"));
+    bottom=Math.max(top,oy+height-half-safe("bottom"));
+    view={ox,oy,width,height,half,dockX:Math.max(left,right-14),dockY:bottom};
+    if (car.hidden || car.disabled) return;
+    x=parked ? view.dockX : clamp(x,left,right);
     y=parked ? bottom : clamp(y,top,bottom);
     sampleX=x; sampleY=y; position();
   }
@@ -116,7 +122,7 @@ function attachCar() {
     hideHover();
     if (event.key==="Home") {
       event.preventDefault(); stop(); parked=true;
-      angle=goal=parkingAngle; render(angle); resize(); return;
+      angle=goal=parkingAngle; draw(angle); resize(); return;
     }
     if (!arrows.has(event.key)) return;
     event.preventDefault(); keys.add(event.key);
@@ -133,14 +139,25 @@ function attachCar() {
   window.addEventListener("resize",resize);
   window.visualViewport?.addEventListener("resize",resize);
   window.visualViewport?.addEventListener("scroll",resize);
-  function updateAvailability() {
-    const show=document.documentElement.hasAttribute("data-profile-reading");
-    const visible=!car.hidden;
-    if (show===visible) return;
-    if (!show) { stop(); if (document.activeElement===car) car.blur(); }
-    car.hidden=!show;
-    if (show) { render(angle); resize(); }
+  function setMode(mode) {
+    if (mode!=="parked") {
+      stop();
+      if (document.activeElement===car) car.blur();
+    }
+    car.disabled=mode!=="parked";
+    car.hidden=mode==="hidden";
+    car.dataset.drive=mode;
+    if (mode==="parked") { parked=true; sampleX=x; sampleY=y; }
   }
-  document.addEventListener("profileviewchange",updateAvailability);
-  updateAvailability();
+  function place(px,py,heading,scale=1,opacity=1) {
+    x=px; y=py; angle=goal=heading;
+    car.style.opacity=opacity===1 ? "" : opacity.toFixed(3);
+    if (opacity>0) draw(heading);
+    position(scale);
+  }
+  resize();
+  return createDriveBy({
+    reduced,parkingAngle,setMode,place,
+    bounds:()=>view, pose:()=>({x,y,angle})
+  });
 }

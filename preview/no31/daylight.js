@@ -1,5 +1,6 @@
 import {createAurora} from "./aurora-silk.js?v=7";
-import {createProfileScene} from "./profile-motion.js?v=9";
+import {createProfileScene} from "./profile-motion.js?v=10";
+import {createPageCar} from "./no31.js?v=2";
 import {connectSectionTravel} from "./section-travel.js?v=2";
 
 (() => {
@@ -13,7 +14,7 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
   const fine=matchMedia("(any-hover: hover) and (any-pointer: fine)");
   const sky=createAurora(canvas,canvas.getContext("2d",{alpha:false}));
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  const scene=createProfileScene(reduced);
+  const scene=createProfileScene(reduced,createPageCar(reduced));
   let progress=0, active=-1, geometryPending=0, layoutPending=0;
   let targetX=0,targetY=0, pointerX=0,pointerY=0, travel=0;
   let introTravel=0, glint=-1;

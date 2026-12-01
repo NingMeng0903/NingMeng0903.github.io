@@ -18,7 +18,6 @@ sitemap: false
   <link rel="preload" as="font" type="font/woff2" href="type/instrument-sans-latin.woff2" crossorigin>
   <link rel="stylesheet" href="daylight.css?v={{ site.time | date: '%s' }}">
   <script type="module" src="daylight.js?v={{ site.time | date: '%s' }}"></script>
-  <script type="module" src="no31.js?v={{ site.time | date: '%s' }}"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -72,6 +71,11 @@ sitemap: false
     </section>
   </main>
   <footer class="measure footer"><span>© {{ site.time | date: '%Y' }} {{ site.author.name | escape }}</span><span>{{ site.author.location | escape }}</span><a href="mailto:{{ site.author.email | escape }}">Contact</a></footer>
+  <div class="race-pass" hidden aria-hidden="true">
+    <div class="race-wake"></div>
+    <div class="race-shadow"></div>
+    <img class="race-body" width="1774" height="887" alt="" decoding="async" draggable="false">
+  </div>
   <p class="sr-only" id="car-help">Drag to steer. Release to park. With the car focused, use the arrow keys to drive and Home to return to the bottom edge.</p>
   <button type="button" hidden id="pet-car" class="pet-car" aria-label="No. 31 Formula Student car" aria-describedby="car-help"><canvas class="car-model" width="104" height="104" aria-hidden="true"></canvas></button>
 </body>
