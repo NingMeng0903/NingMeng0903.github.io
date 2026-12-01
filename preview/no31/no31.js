@@ -57,6 +57,7 @@ function attachCar() {
     }
   }
   function resize() {
+    if (car.hidden) return;
     half=car.offsetWidth/2;
     const v=window.visualViewport, style=getComputedStyle(car);
     const safe=side=>parseFloat(style.getPropertyValue("--safe-"+side))||0;
@@ -132,6 +133,13 @@ function attachCar() {
   window.addEventListener("resize",resize);
   window.visualViewport?.addEventListener("resize",resize);
   window.visualViewport?.addEventListener("scroll",resize);
-  car.hidden=false;
-  render(angle); resize();
+  function updateAvailability() {
+    const show=document.documentElement.hasAttribute("data-profile-reading");
+    if (show===!car.hidden) return;
+    if (!show) { stop(); if (document.activeElement===car) car.blur(); }
+    car.hidden=!show;
+    if (show) { render(angle); resize(); }
+  }
+  document.addEventListener("profileviewchange",updateAvailability);
+  updateAvailability();
 }

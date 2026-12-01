@@ -17,7 +17,7 @@ sitemap: false
   <link rel="icon" href="{{ '/images/favicon.svg' | relative_url }}">
   <link rel="preload" as="font" type="font/woff2" href="inter-latin.woff2" crossorigin>
   <link rel="stylesheet" href="daylight.css?v={{ site.time | date: '%s' }}">
-  <script defer src="daylight.js?v={{ site.time | date: '%s' }}"></script>
+  <script type="module" src="daylight.js?v={{ site.time | date: '%s' }}"></script>
   <script type="module" src="no31.js?v={{ site.time | date: '%s' }}"></script>
 </head>
 <body>
@@ -30,22 +30,26 @@ sitemap: false
     </div>
   </header>
   <main class="measure" id="main" tabindex="-1">
-    <section class="introduction" id="about-me" aria-labelledby="name">
-      <div class="identity">
-        <h1 id="name">{{ site.author.name | escape }} <span lang="zh-Hans">刘沛</span></h1>
-        <p class="focus">My research focuses on robotic perception, control, and manipulation.</p>
+    <section class="intro-track" id="about-me" aria-labelledby="name">
+      <div class="introduction">
+        <div class="identity">
+          <h1 id="name" class="intro-piece">{{ site.author.name | escape }} <span lang="zh-Hans">刘沛</span></h1>
+          <p class="focus intro-piece">My research focuses on robotic perception, control, and manipulation.</p>
+        </div>
+        <div class="biography intro-piece">
+          <div class="portrait-lens intro-piece"><img class="portrait" src="{{ '/images/profile.png' | relative_url }}" width="1280" height="1280" alt="Pei Liu" decoding="async" fetchpriority="high"></div>
+          <p class="bio-copy intro-piece">I am a master’s student in Automotive Engineering at the Technical University of Munich. I am completing my thesis at the University of Hong Kong, co-supervised by <a href="https://mech.hku.hk/academic-staff/jiang-z-l/">Prof. Zhongliang Jiang</a> and <a href="https://www.ce.cit.tum.de/en/air/people/prof-dr-ing-habil-alois-knoll/">Prof. Alois Knoll</a>.</p>
+          <div class="social intro-piece"><a href="mailto:{{ site.author.email | escape }}">Email</a><a href="https://github.com/{{ site.author.github | escape }}">GitHub</a><a href="https://www.linkedin.com/in/{{ site.author.linkedin | escape }}">LinkedIn</a></div>
+        </div>
       </div>
-      <div class="biography">
-        <img class="portrait" src="{{ '/images/profile.png' | relative_url }}" width="1280" height="1280" alt="Pei Liu" decoding="async">
-        <p>I am a master’s student in Automotive Engineering at the Technical University of Munich. I am completing my thesis at the University of Hong Kong, co-supervised by <a href="https://mech.hku.hk/academic-staff/jiang-z-l/">Prof. Zhongliang Jiang</a> and <a href="https://www.ce.cit.tum.de/en/air/people/prof-dr-ing-habil-alois-knoll/">Prof. Alois Knoll</a>.</p>
-        <div class="social"><a href="mailto:{{ site.author.email | escape }}">Email</a><a href="https://github.com/{{ site.author.github | escape }}">GitHub</a><a href="https://www.linkedin.com/in/{{ site.author.linkedin | escape }}">LinkedIn</a></div>
-      </div>
+      <a class="intro-cue" href="#reading-profile" aria-label="Scroll to the reading view" hidden><span>Scroll</span><i aria-hidden="true"></i></a>
+      <span class="reading-stop" id="reading-profile" aria-hidden="true"></span>
     </section>
     <section class="publications" id="research--publications" aria-labelledby="research-title">
-      <h2 id="research-title">Research &amp; publications</h2>
+      <h2 id="research-title" data-reveal="heading">Research &amp; publications</h2>
       <article class="paper">
-        <img class="teaser" src="{{ '/images/papers/bzl26-teaser.png' | relative_url }}" width="1024" height="578" alt="Two patient poses, the fused body model, and registered anatomical landmarks from the paper." loading="lazy">
-        <div>
+        <img class="teaser" data-reveal="image" src="{{ '/images/papers/bzl26-teaser.png' | relative_url }}" width="1024" height="578" alt="Two patient poses, the fused body model, and registered anatomical landmarks from the paper." loading="lazy">
+        <div data-reveal="paper">
           <p class="venue">MICCAI 2026</p>
           <h3><a href="https://arxiv.org/html/2603.14393v1">From Scanning Guidelines to Action: A Robotic Ultrasound Agent with LLM-Based Reasoning</a></h3>
           <p class="authors">Yuan Bi, Yiping Zhou, <strong>Pei Liu</strong>, Feng Li, Zhongliang Jiang, and Nassir Navab</p>
@@ -54,14 +58,14 @@ sitemap: false
       </article>
     </section>
     <section class="history" id="education" aria-labelledby="education-title">
-      <h2 id="education-title">Education</h2>
+      <h2 id="education-title" data-reveal="heading">Education</h2>
       <ol class="record">
         <li><span class="date">Oct. 2023 – Present</span><div><h3>Technical University of Munich</h3><p>M.Sc. in Automotive Engineering</p></div></li>
         <li><span class="date">Sep. 2018 – Jul. 2023</span><div><h3>Tongji University</h3><p>B.Eng. in Mechanical Design, Manufacture and its Automation. Supervised by Prof. Yutian Zhu.</p></div></li>
       </ol>
     </section>
     <section class="history honors" id="award--honors" aria-labelledby="honors-title">
-      <h2 id="honors-title">Awards &amp; honors</h2>
+      <h2 id="honors-title" data-reveal="heading">Awards &amp; honors</h2>
       <ol class="record">
         <li><span class="date">2025</span><div><h3>Formula Student Grand Champion</h3><p>Formula Student Germany, Barcelona &amp; Netherlands</p></div></li>
         <li><span class="date">2023</span><div><h3>Outstanding Undergraduate Thesis</h3><p>Top 5%, Tongji University</p></div></li>
