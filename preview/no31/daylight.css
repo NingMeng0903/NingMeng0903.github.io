@@ -11,9 +11,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Noto Serif SC Name";
-  src: url("type/noto-serif-sc-name.woff2") format("woff2");
-  font-weight: 550;
+  font-family: "Pei Profile Han";
+  src: url("type/plex-sans-sc-name.woff2") format("woff2");
+  font-weight: 500;
   font-display: swap;
   unicode-range: U+5218,U+6C9B;
 }
@@ -87,7 +87,7 @@ img { display: block; max-width: 100%; }
 .identity h1 { --move: var(--name-move); --size: var(--name-size); width: max-content; max-width: 100%; color: #29363b; font: 400 clamp(5.25rem,7.4vw,7.4rem)/1 var(--display); letter-spacing: -.038em; white-space: nowrap; }
 .name-en { display: inline-block; }
 .name-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
-.name-zh { display: inline-block; font: 550 .315em/1.12 "Noto Serif SC Name","Songti SC","Noto Serif CJK SC",serif; letter-spacing: .055em; color: #4c5b5e; vertical-align: .095em; }
+.name-zh { display: inline-block; font: 500 .28em/1.14 "Pei Profile Han","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; letter-spacing: .035em; color: #48575d; margin-inline-start: .08em; vertical-align: .11em; }
 .focus { --move: var(--focus-move); --size: var(--copy-size); margin-top: 1.05rem; color: var(--muted); font-size: clamp(1.12rem,1.53vw,1.38rem); line-height: 1.45; letter-spacing: -.018em; max-width: 28rem; }
 .biography { max-width: 24.5rem; justify-self: end; }
 .portrait-lens { --move: var(--face-move); --size: var(--face-size); position: relative; width: 108px; height: 108px; border-radius: 50%; margin-bottom: 1rem; }
@@ -174,7 +174,7 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
   .introduction { grid-template: "name face" auto "focus focus" auto "bio bio" auto "social social" auto / minmax(0,1fr) auto; align-items: center; gap: 0 .85rem; padding-block: 2.05rem 2.65rem; }
   .identity, .biography { display: contents; }
   .identity h1 { grid-area: name; font-size: clamp(3.45rem,12.5vw,5rem); }
-  .name-zh { display: block; width: fit-content; margin: .19em 0 .05em .06em; font-size: .32em; }
+  .name-zh { display: block; width: fit-content; margin: .26em 0 .05em .04em; font-size: .305em; }
   .portrait-lens { grid-area: face; justify-self: end; width: 84px; height: 84px; margin: 0; }
   .focus { grid-area: focus; max-width: 29rem; margin-top: 1.25rem; font-size: 1.125rem; }
   .biography p { grid-area: bio; margin-top: .95rem; line-height: 1.54; }
