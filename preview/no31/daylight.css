@@ -101,10 +101,13 @@ img { display: block; max-width: 100%; }
 main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(--display); letter-spacing: -.045em; text-wrap: balance; }
 .publications { padding-block: clamp(.9rem,2.3vh,1.6rem) clamp(4.6rem,8.3vw,7rem); }
 .paper { margin-top: clamp(1.5rem,2vw,2.25rem); display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.36fr); align-items: center; gap: clamp(1.6rem,4.2vw,4.35rem); }
+.paper + .paper { margin-top: clamp(2.6rem,5vw,4.4rem); }
+.paper--text { grid-template-columns: minmax(0,46rem); }
 .teaser { width: 100%; height: auto; }
+.teaser:not([width]) { aspect-ratio: auto 16 / 9; }
 .venue { font-weight: 620; color: #485367; font-size: .88rem; letter-spacing: .008em; margin-bottom: .47rem; }
 .paper h3 { font-weight: 565; font-size: clamp(1.4rem,2vw,1.85rem); line-height: 1.23; letter-spacing: -.026em; text-wrap: pretty; }
-.paper h3 a, .record h3 { color: var(--heading); }
+.paper h3, .paper h3 a, .record h3 { color: var(--heading); }
 .authors { color: var(--muted); margin-block: .56rem .55rem; font-size: .97rem; }
 .authors strong { font-weight: 650; color: var(--ink); }
 .history { display: grid; grid-template-columns: minmax(0,.75fr) minmax(0,1.45fr); gap: clamp(2rem,5vw,5rem); padding-block-end: clamp(3.9rem,6.8vw,5.8rem); }

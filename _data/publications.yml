@@ -1,0 +1,34 @@
+# 新增论文时，把这段模板复制到第一条论文上方，去掉行首的 “# ” 后填写。
+# - title: ""
+#   authors: []  # 例如 ["第一作者", "Pei Liu", "第三作者"]
+#   venue: ""
+#   year:
+#   image: ""
+#   image_alt: ""
+#   links:
+#     Paper: ""
+#     PDF: ""
+#
+# 页面按条目的先后顺序展示。authors 保留正式署名顺序，Pei Liu 会自动加粗。
+# image 可填仓库路径或完整网址，image_alt 简述图片。也可填写原图尺寸 image_width 和 image_height。
+# 配图和链接都可省略。links 的键是显示文字，按填写顺序展示，可添加 Video、BibTeX、Code 等。
+
+- title: "From Scanning Guidelines to Action: A Robotic Ultrasound Agent with LLM-Based Reasoning"
+  venue: MICCAI
+  year: 2026
+  authors:
+    - Yuan Bi
+    - Yiping Zhou
+    - Pei Liu
+    - Feng Li
+    - Zhongliang Jiang
+    - Nassir Navab
+  image: /images/papers/bzl26-teaser.png
+  image_alt: "Two patient poses, the fused body model, and registered anatomical landmarks from the paper."
+  image_width: 1024
+  image_height: 578
+  links:
+    Paper: https://arxiv.org/html/2603.14393v1
+    PDF: https://arxiv.org/pdf/2603.14393
+    Video: https://www.youtube.com/watch?v=pfMOc4e2IGA
+    BibTeX: https://arxiv.org/bibtex/2603.14393

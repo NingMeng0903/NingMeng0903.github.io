@@ -1,0 +1,35 @@
+{%- assign paper = include.publication -%}
+{%- assign image = paper.image | strip -%}
+{%- assign title_url = paper.links.Paper | default: paper.links.DOI | default: paper.links.PDF | strip -%}
+{%- capture citation -%}{{ paper.venue }} {{ paper.year }}{%- endcapture -%}
+{%- assign citation = citation | strip -%}
+<article class="paper{% if image == empty %} paper--text{% endif %}" data-reveal="paper">
+  {% if image != empty %}
+    <img class="teaser" src="{{ image | relative_url | escape }}" alt="{{ paper.image_alt | escape }}"
+         {% if paper.image_width and paper.image_height %}width="{{ paper.image_width | escape }}" height="{{ paper.image_height | escape }}"{% endif %} loading="lazy">
+  {% endif %}
+  <div>
+    {% if citation != empty %}<p class="venue">{{ citation | escape }}</p>{% endif %}
+    <h3>{% if title_url != empty %}<a href="{{ title_url | relative_url | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}</h3>
+    {% if paper.authors and paper.authors != empty %}
+      <p class="authors">
+        {%- for name in paper.authors -%}
+          {%- unless forloop.first -%}
+            {%- if forloop.last and forloop.length == 2 -%}{{ ' and ' }}
+            {%- elsif forloop.last -%}{{ ', and ' }}
+            {%- else -%}{{ ', ' }}
+            {%- endif -%}
+          {%- endunless -%}
+          {%- if name == site.author.name -%}<strong>{{ name | escape }}</strong>{%- else -%}{{ name | escape }}{%- endif -%}
+        {%- endfor -%}
+      </p>
+    {% endif %}
+    {%- capture links -%}
+      {%- for link in paper.links -%}
+        {%- assign url = link[1] | strip -%}
+        {%- if url != empty -%}<a href="{{ url | relative_url | escape }}">{{ link[0] | escape }}</a>{%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {% if links != empty %}<div class="paper-links">{{ links }}</div>{% endif %}
+  </div>
+</article>
