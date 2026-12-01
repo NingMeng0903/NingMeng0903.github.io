@@ -12,7 +12,8 @@ function attachCar() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let x=0, y=0, half=0, left=0, right=0, top=0, bottom=0;
   let angle=parkingAngle, goal=parkingAngle, parked=true;
-  let pointer=null, grabX=0, grabY=0, sampleX=0, sampleY=0;
+  let pointer=null, grabX=0, grabY=0;
+  let lastX=0, lastY=0, anchorX=0, anchorY=0;
   let hoverBlocked=false, frame=0, previous=0;
 
   function position() {
@@ -24,13 +25,31 @@ function attachCar() {
     if (x===nextX && y===nextY) return;
     x=nextX; y=nextY; parked=false;
     position();
-    const dx=x-sampleX, dy=y-sampleY;
-    if (Math.hypot(dx,dy)>=1.8) {
-      goal=Math.atan2(dy,dx);
-      sampleX=x; sampleY=y;
-    }
-    car.setAttribute("data-moving","");
+    car.toggleAttribute("data-moving",true);
     schedule();
+  }
+  function resetSteering() {
+    lastX=anchorX=x; lastY=anchorY=y;
+  }
+  function steer(dt) {
+    const dx=x-lastX, dy=y-lastY, step=Math.hypot(dx,dy);
+    if (!step) return;
+    lastX=x; lastY=y;
+    // Fast strokes and arrow keys give a reliable direction in a single frame.
+    if (keys.size || step>=Math.max(3,190*dt)) {
+      goal=Math.atan2(dy,dx);
+      anchorX=x; anchorY=y;
+      return;
+    }
+    // At walking speed, measure a longer chord so rounding each pointer
+    // coordinate to a pixel does not repeatedly steer the nose left and right.
+    const sx=x-anchorX, sy=y-anchorY, span=Math.hypot(sx,sy);
+    if (span<6) return;
+    const difference=Math.atan2(sy,sx)-goal;
+    const error=Math.atan2(Math.sin(difference),Math.cos(difference));
+    if (Math.abs(error)>.052) goal+=error*(1-Math.exp(-step/5));
+    const trim=Math.max(0,1-18/span);
+    anchorX+=sx*trim; anchorY+=sy*trim;
   }
   function schedule() {
     if (!frame) frame=requestAnimationFrame(tick);
@@ -45,6 +64,7 @@ function attachCar() {
       const stride=dt*240/Math.hypot(dx,dy);
       moveTo(x+dx*stride,y+dy*stride);
     }
+    steer(dt);
     // Interpolate only yaw. The car stays under the grab point, even during a fast release.
     const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
     const step=reduced.matches || Math.abs(delta)<.003 ? delta :
@@ -53,7 +73,7 @@ function attachCar() {
     if (Math.abs(delta-step)>.000001 || dx || dy) schedule();
     else if (!frame) {
       previous=0;
-      car.removeAttribute("data-moving");
+      if (pointer===null) car.removeAttribute("data-moving");
     }
   }
   function resize() {
@@ -67,7 +87,7 @@ function attachCar() {
     bottom=Math.max(top,oy+(v?.height||window.innerHeight)-half-safe("bottom"));
     x=parked ? Math.max(left,right-14) : clamp(x,left,right);
     y=parked ? bottom : clamp(y,top,bottom);
-    sampleX=x; sampleY=y; position();
+    resetSteering(); position();
   }
   function hideHover() { car.removeAttribute("data-hover"); }
   function hovered(event) {
@@ -81,7 +101,7 @@ function attachCar() {
     hideHover(); hoverBlocked=true; keys.clear();
     car.setAttribute("data-held",""); car.setAttribute("data-pointer","");
     pointer=event.pointerId; grabX=event.clientX-x; grabY=event.clientY-y;
-    sampleX=x; sampleY=y;
+    resetSteering();
     car.setPointerCapture(pointer);
     car.focus({preventScroll:true}); event.preventDefault();
   });
@@ -99,6 +119,7 @@ function attachCar() {
     if (event.pointerId!==pointer) return;
     if (event.type==="pointerup") moveTo(event.clientX-grabX,event.clientY-grabY);
     clearPointer();
+    if (!frame) car.removeAttribute("data-moving");
     // Pointer capture changes the target of leave events. Also handle a release beyond the viewport.
     const r=car.getBoundingClientRect();
     if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) hoverBlocked=false;
@@ -107,7 +128,7 @@ function attachCar() {
   function stop() {
     clearPointer(); keys.clear(); hideHover(); hoverBlocked=false;
     if (frame) cancelAnimationFrame(frame);
-    frame=0; previous=0; goal=angle;
+    frame=0; previous=0; goal=angle; resetSteering();
     car.removeAttribute("data-moving");
   }
   car.addEventListener("keydown",event=>{

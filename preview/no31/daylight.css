@@ -42,23 +42,17 @@ img { display: block; max-width: 100%; }
 .sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 7% 61%, #e1f3ee, transparent 50%), radial-gradient(ellipse at 88% 36%, #ebe6f7, transparent 48%), #fff; }
 .aurora { display: block; width: 100%; height: 100%; }
 .header { position: sticky; inset-block-start: 0; z-index: 3; isolation: isolate; }
-.header::before, .header::after { content: ""; position: absolute; inset: 0 0 -1.65rem; pointer-events: none; opacity: 0; transition: opacity .24s ease; }
 .header::before {
-  z-index: -1;
+  content: ""; position: absolute; inset: 0 0 -2.5rem; z-index: -1;
+  pointer-events: none; opacity: 0; transition: opacity .24s ease;
   background: linear-gradient(to bottom,rgba(255,255,255,.91) 3%,rgba(252,254,254,.76) 48%,rgba(251,253,254,.4) 71%,transparent 100%);
 }
-.header::after { z-index: -2; inset-block-end: -2.5rem; }
-.header[data-scrolled]::before, .header[data-scrolled]::after { opacity: 1; }
+.header[data-scrolled]::before { opacity: 1; }
 @supports (backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px)) {
   .header::before {
     background: linear-gradient(to bottom,rgba(255,255,255,.76),rgba(254,255,255,.36) 70%,transparent);
     -webkit-backdrop-filter: blur(15px) saturate(115%); backdrop-filter: blur(15px) saturate(115%);
-    --veil: linear-gradient(to bottom,#000 5%,rgba(0,0,0,.98) 40%,rgba(0,0,0,.8) 59%,rgba(0,0,0,.32) 79%,transparent 100%);
-    -webkit-mask-image: var(--veil); mask-image: var(--veil);
-  }
-  .header::after {
-    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-    --veil: linear-gradient(to bottom,transparent 18%,rgba(0,0,0,.52) 57%,rgba(0,0,0,.25) 77%,transparent 100%);
+    --veil: linear-gradient(to bottom,#000 5%,rgba(0,0,0,.98) 36%,rgba(0,0,0,.8) 54%,rgba(0,0,0,.34) 72%,rgba(0,0,0,.08) 88%,transparent 100%);
     -webkit-mask-image: var(--veil); mask-image: var(--veil);
   }
 }
@@ -137,6 +131,7 @@ main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(-
   --safe-left: env(safe-area-inset-left,0px); --safe-right: env(safe-area-inset-right,0px);
   --safe-top: env(safe-area-inset-top,0px); --safe-bottom: env(safe-area-inset-bottom,0px);
   position: fixed; z-index: 5; top: 0; left: 0; width: var(--side); height: var(--side);
+  contain: layout paint; will-change: transform;
   background: transparent; border: 0; padding: 0; margin: 0; appearance: none; line-height: 0;
   touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
 }
@@ -198,7 +193,7 @@ main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(-
   .header nav a { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pet-car::before, .header::before, .header::after, .header nav::before { transition: none; }
+  .pet-car::before, .header::before, .header nav::before { transition: none; }
   .pet-car:not([hidden]) .car-model, .intro-track[data-arrival] .intro-piece { animation: none; }
 }
 @media print {

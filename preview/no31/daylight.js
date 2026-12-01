@@ -14,11 +14,15 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   }
   function availability() {
     portrait.disabled=!wide.matches || document.documentElement.hasAttribute("data-profile-reading");
-    if (portrait.disabled) reset();
+    if (!wide.matches) reset();
+    else if (portrait.disabled) {
+      ticket++; waiting=false;
+      stop?.({fade:true});
+    }
   }
   function warm() {
     if (portrait.disabled || assets) return;
-    assets=import("./sunflowers.js?v=6").then(({loadHeads,playGarden})=>
+    assets=import("./sunflowers.js?v=7").then(({loadHeads,playGarden})=>
       ({heads:loadHeads(),playGarden})
     ).catch(()=>{ assets=null; return null; });
   }
@@ -53,6 +57,7 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   const header=document.querySelector(".header");
   const navBar=header.querySelector("nav");
   const lens=document.querySelector(".portrait-lens");
+  const car=document.getElementById("pet-car");
   const nav=Array.from(header.querySelectorAll("nav a"));
   const sections=nav.map(a=>document.getElementById(a.hash.slice(1)));
   const canvas=document.querySelector(".aurora");
@@ -114,6 +119,8 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   function animate(now) {
     frame=0;
     if (document.hidden || reduced.matches) return;
+    // Keep the glass backdrop on the same frame while the captured car moves above it.
+    if (car.hasAttribute("data-held")) { last=now; schedule(); return; }
     const elapsed=last?(now-last)/1000:1/30;
     if (elapsed>=.0315) {
       const dt=Math.min(elapsed,.10);
@@ -157,6 +164,7 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   }
   function queueLayout() { if (!layoutPending) layoutPending=requestAnimationFrame(resize); }
   window.addEventListener("pointermove",e=>{
+    if (car.hasAttribute("data-held")) return;
     if (e.pointerType!=="mouse") { center(); return; }
     if (!fine.matches || reduced.matches) return;
     targetX=clamp(2*e.clientX/window.innerWidth-1,-1,1);

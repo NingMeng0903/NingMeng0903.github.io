@@ -252,12 +252,13 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
   const flights=planting.map(()=>new Map());
   const baseScroll=window.scrollY, start=performance.now();
   const wind={x:0,y:0,scroll:0}, leafWind={x:0,y:0,scroll:0};
-  let frame=0, timer=0, last=start, closed=false;
+  let frame=0, timer=0, last=start, closed=false, exitAnimation=null;
   canvas.hidden=false;
   function finish() {
     if (closed) return;
     closed=true;
     cancelAnimationFrame(frame); clearTimeout(timer);
+    if (exitAnimation) { exitAnimation.onfinish=null; exitAnimation.cancel(); }
     window.removeEventListener("resize",still);
     heads.full.removeEventListener("load",still);
     heads.miniature.removeEventListener("load",still);
@@ -329,7 +330,16 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
   } else {
     frame=requestAnimationFrame(advance);
   }
-  return finish;
+  return function stop({fade=false}={}) {
+    if (!fade) { finish(); return; }
+    if (closed || exitAnimation) return;
+    clearTimeout(timer);
+    const end=reduced ? {opacity:0} : {opacity:0,transform:"translateY(16px)"};
+    exitAnimation=canvas.animate([{opacity:1},end],{
+      duration:reduced ? 180 : 1100, easing:"cubic-bezier(.32,0,.68,1)", fill:"forwards"
+    });
+    exitAnimation.onfinish=finish;
+  };
 }
 
 // An embedded half-size atlas keeps the first large bloom legible while the
