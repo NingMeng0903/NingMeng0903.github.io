@@ -13,7 +13,6 @@ export function createProfileScene(reduced) {
   const portrait = bio.querySelector(".portrait-lens");
   const copy = bio.querySelector(".bio-copy");
   const social = bio.querySelector(".social");
-  const cue = track.querySelector(".intro-cue");
   const pieces = [name,focus,portrait,copy,social];
   const baseline = name.querySelector(".name-baseline");
   const latin = name.querySelector(".name-en");
@@ -166,9 +165,6 @@ export function createProfileScene(reduced) {
       phase("--copy-move",remaining(.10,.95));
       phase("--copy-size",remaining(.12,.97));
       phase("--links-move",remaining(.14,1));
-      const showCue=Boolean(run) && fraction<.24;
-      cue.hidden=!showCue;
-      if (showCue) cue.style.opacity=(1-ease(clamp(fraction/.24,0,1))).toFixed(3);
       previousPhase=fraction;
     }
     if (offset>6) track.removeAttribute("data-arrival");
@@ -192,12 +188,5 @@ export function createProfileScene(reduced) {
       record.amount=amount;
     }
   }
-  cue.addEventListener("click",event=>{
-    if (event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    // Move keyboard focus to the persistent content before its temporary cue disappears.
-    if (cue.matches(":focus-visible")) document.getElementById("main").focus({preventScroll:true});
-    window.scrollTo({top:start+run,behavior:reduced.matches?"auto":"smooth"});
-  });
   return {measure,update,get fraction(){ return fraction; }};
 }

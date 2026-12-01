@@ -5,12 +5,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("type/instrument-serif-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
   font-family: "Pei Profile Han";
   src: url("type/plex-sans-sc-name.woff2") format("woff2");
   font-weight: 500;
@@ -23,7 +17,7 @@
   --heading: #323d42;
   --muted: #49555c;
   --link: #285c70;
-  --display: "Instrument Serif", "Times New Roman", serif;
+  --display: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --header-height: 4rem;
   font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: #fff;
@@ -69,7 +63,7 @@ img { display: block; max-width: 100%; }
   }
 }
 .nav-line { min-height: var(--header-height); display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
-.wordmark { font: 400 1.52rem/1 var(--display); letter-spacing: -.027em; color: var(--ink); }
+.wordmark { font: 620 1.075rem/1 var(--display); letter-spacing: -.036em; color: var(--ink); }
 .header nav { position: relative; isolation: isolate; display: flex; gap: clamp(1.15rem,3vw,2.5rem); align-items: center; }
 .header nav::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: -.55rem; top: 50%; height: 1.87rem; width: calc(var(--mark-width,0px) + 1.1rem); transform: translate3d(var(--mark-x,0px),-50%,0); border-radius: 2rem; background: radial-gradient(ellipse at var(--glint-x,32%) 0%,#fff,transparent 80%),linear-gradient(160deg,rgba(248,252,253,.67),rgba(213,228,235,.48)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.82), inset 0 -1.4px 2px rgba(109,132,148,.16), 0 1px 3px rgba(40,55,66,.08); opacity: 0; transition: transform .38s cubic-bezier(.22,.75,.25,1), width .38s, opacity .24s; }
 .header[data-scrolled] nav[data-mark]::before { opacity: 1; }
@@ -90,7 +84,7 @@ img { display: block; max-width: 100%; }
 .intro-track[data-stage] .intro-piece {
   transform: translate3d(calc(var(--pose-x) * var(--move) + var(--arc-x) * var(--curve,var(--bow))),calc(var(--pose-y) * var(--move) + var(--arc-y) * var(--curve,var(--bow))),0) scale(calc(1 + var(--growth) * var(--size)));
 }
-.identity h1 { grid-area: name; align-self: center; --move: var(--name-move); --size: var(--name-size); width: max-content; max-width: 100%; color: #29363b; font: 400 clamp(5.25rem,7.4vw,7.4rem)/1 var(--display); letter-spacing: -.038em; white-space: nowrap; }
+.identity h1 { grid-area: name; align-self: center; --move: var(--name-move); --size: var(--name-size); width: max-content; max-width: 100%; color: #29363b; font: 560 clamp(4.65rem,7.1vw,6.7rem)/1.06 var(--display); letter-spacing: -.055em; white-space: nowrap; }
 .name-en { display: inline-block; }
 .name-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
 .name-zh { display: inline-block; font: 500 .28em/1.14 "Pei Profile Han","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; letter-spacing: .035em; color: #48575d; margin-inline-start: .08em; vertical-align: .11em; }
@@ -103,7 +97,9 @@ img { display: block; max-width: 100%; }
 .social, .paper-links { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1.25rem; row-gap: .1rem; font-size: .95rem; font-weight: 510; }
 .social { grid-area: social; --move: var(--links-move); --size: var(--copy-size); margin-top: .62rem; }
 .social a, .paper-links a { display: inline-block; padding-block: .23rem; }
-main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(--display); letter-spacing: -.027em; text-wrap: balance; }
+.social a { display: inline-flex; align-items: center; gap: .42rem; white-space: nowrap; }
+.social svg { flex: none; width: .94em; height: .94em; }
+main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(--display); letter-spacing: -.045em; text-wrap: balance; }
 .publications { padding-block: clamp(.9rem,2.3vh,1.6rem) clamp(4.6rem,8.3vw,7rem); }
 .paper { margin-top: clamp(1.5rem,2vw,2.25rem); display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.36fr); align-items: center; gap: clamp(1.6rem,4.2vw,4.35rem); }
 .teaser { width: 100%; height: auto; }
@@ -122,10 +118,6 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
 .honors { min-height: calc(100vh - var(--header-height) - 6.5rem); min-height: calc(100svh - var(--header-height) - 6.5rem); align-content: start; }
 .footer { padding-block: .15rem max(5.5rem,calc(4rem + env(safe-area-inset-bottom))); display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; color: var(--muted); font-size: .87rem; }
 .reading-stop { position: absolute; top: calc(var(--intro-run,0px) + 1.4rem); height: 1px; width: 1px; pointer-events: none; }
-.intro-cue { position: fixed; z-index: 1; left: 50%; bottom: max(1rem,env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 44px; padding: 0 .5rem; font-size: .8rem; letter-spacing: .01em; color: #505960; }
-.intro-cue i { width: 6px; height: 11px; position: relative; border-left: 1px solid currentColor; }
-.intro-cue i::after { content: ""; position: absolute; left: -3px; bottom: 1px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
-.intro-cue:hover { color: #1e4055; text-decoration: none; }
 :root[data-profile-motion] :is([data-reveal],.record li) { opacity: var(--ink-opacity,1); transform: translate3d(0,var(--ink-rise,0px),0); }
 :root[data-profile-motion] :is([data-reveal],.record li):focus-within { opacity: 1; }
 :root[data-profile-measuring] :is(.intro-piece,[data-reveal],.record li) { transform: none !important; translate: none !important; }
@@ -165,7 +157,7 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
 @media (max-width: 800px) {
   .measure { width: calc(100% - 4rem); }
   .introduction { column-gap: 2.2rem; grid-template-columns: 1fr 1fr; }
-  .identity h1 { font-size: 4.85rem; }
+  .identity h1 { font-size: 4.6rem; }
   .biography p { font-size: 1rem; }
   .history { grid-template-columns: .65fr 1.35fr; gap: 2rem; }
   .record li { grid-template-columns: 1fr; row-gap: .2rem; }
@@ -177,14 +169,14 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
   .header nav { gap: .9rem; }
   .header nav a { font-size: .835rem; }
   .introduction { grid-template: "name face" auto "focus focus" auto "bio bio" auto "social social" auto / minmax(0,1fr) auto; align-items: center; gap: 0 .85rem; padding-block: 2.05rem 2.65rem; }
-  .identity h1 { grid-area: name; font-size: clamp(3.45rem,12.5vw,5rem); }
+  .identity h1 { grid-area: name; font-size: clamp(3.05rem,12.2vw,4.25rem); }
   .name-zh { display: block; width: fit-content; margin: .26em 0 .05em .04em; font-size: .305em; }
   .portrait-lens { grid-area: face; justify-self: end; width: 84px; height: 84px; margin: 0; }
   .focus { grid-area: focus; max-width: 29rem; margin-top: 1.25rem; font-size: 1.125rem; }
   .biography p { grid-area: bio; margin-top: .95rem; line-height: 1.54; }
   .social { grid-area: social; margin-top: .6rem; }
   .publications { padding-block: .3rem 3.9rem; }
-  main h2 { font-size: clamp(2.35rem,8.8vw,3.35rem); }
+  main h2 { font-size: clamp(1.95rem,7.6vw,2.5rem); }
   .paper { display: flex; flex-direction: column; align-items: stretch; gap: 1.15rem; margin-top: 1.36rem; }
   .paper h3 { font-size: 1.45rem; }
   .history { grid-template-columns: 1fr; gap: 1.35rem; padding-bottom: 3.6rem; }
@@ -198,7 +190,7 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
 @media (max-width: 365px) {
   .measure { width: calc(100% - 1.9rem); }
   .header nav { gap: .66rem; }
-  .wordmark { font-size: 1.32rem; }
+  .wordmark { font-size: 1rem; }
   .header nav a { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -207,7 +199,7 @@ main h2 { color: var(--heading); font: 400 clamp(2.6rem,4.1vw,3.9rem)/1.06 var(-
 }
 @media print {
   :root { color: black; }
-  .sky, .pet-car, .header, .skip, .intro-cue, .intro-track[data-stage]::after { display: none !important; }
+  .sky, .pet-car, .header, .skip, .intro-track[data-stage]::after { display: none !important; }
   .intro-track[data-stage] .introduction { position: static; }
   .intro-piece, [data-reveal], .record li { transform: none !important; opacity: 1 !important; animation: none !important; }
   .measure { width: 100%; }
