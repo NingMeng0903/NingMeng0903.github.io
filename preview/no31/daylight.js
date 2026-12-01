@@ -14,12 +14,11 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   }
   function availability() {
     portrait.disabled=!wide.matches || document.documentElement.hasAttribute("data-profile-reading");
-    if (!wide.matches) reset();
-    else if (portrait.disabled) clicks=0;
+    if (portrait.disabled) reset();
   }
   function warm() {
     if (portrait.disabled || assets) return;
-    assets=import("./sunflowers.js?v=2").then(({loadHeads,playGarden})=>
+    assets=import("./sunflowers.js?v=3").then(({loadHeads,playGarden})=>
       ({heads:loadHeads(),playGarden})
     ).catch(()=>{ assets=null; return null; });
   }

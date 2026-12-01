@@ -13,24 +13,36 @@ export function loadHeads() {
   return {miniature,full};
 }
 
-// Planted in depth order. The shorter stems lead the eye across the open centre.
+// Positions are local to the garden at the right edge of the viewport.
+const tallFlower={x:.68, height:.51, lean:25, head:179, face:3, delay:.04, grow:2.43, depth:1, turn:.08, lift:{2:2.90,1:6.98}};
 const planting = [
-  {x:.152, height:.36, lean:38,  head:112, face:1, delay:.34, depth:.46, turn:.05},
-  {x:.349, height:.17, lean:-24, head:86,  face:3, delay:.90, depth:.48, turn:-.18},
-  {x:.648, height:.20, lean:42,  head:91,  face:1, delay:.70, depth:.49, turn:.20},
-  {x:.817, height:.32, lean:-46, head:123, face:2, delay:.38, depth:.58, turn:-.13},
-  {x:.064, height:.49, lean:21,  head:177, face:0, delay:.04, depth:.90, turn:-.15},
-  {x:.239, height:.26, lean:-18, head:130, face:2, delay:.65, depth:.82, turn:.11},
-  {x:.977, height:.25, lean:-13, head:123, face:1, delay:.93, depth:.76, turn:.23},
-  {x:.898, height:.54, lean:35,  head:185, face:3, delay:.16, depth:1,   turn:.10}
-];
-
-// A released leaf is removed from its stem. Each pair is a node index and
-// the local age when its petiole lets go, measured from that plant's first sprout.
-const releases = [
-  [[1,2.13]], [], [[0,2.68]], [[2,3.23]], [[1,1.90],[3,3.73]], [[2,2.97]], [], [[2,2.31],[1,4.33]]
+  {x:.36, height:.32, lean:-33, head:127, face:2, delay:.54, grow:2.21, depth:.68, turn:-.16, lift:{2:3.22}},
+  {x:.854, height:.23, lean:-22, head:107, face:1, delay:1.06, grow:2.62, depth:.56, turn:.17, lift:{1:5.29}},
+  tallFlower
 ];
 const nodes = [.22,.40,.56,.72];
+
+function gust(t, peak, build, fall) {
+  return t < peak ? smooth(1+(t-peak)/build) : 1-smooth((t-peak)/fall);
+}
+function breeze(t) {
+  return .15*Math.sin(t*1.45)+.085*Math.sin(t*2.63+.7)
+    +gust(t,2.87,.66,1.05)-.45*gust(t,3.94,.48,.88)
+    -1.04*gust(t,5.34,.92,1.22)+.52*gust(t,6.49,.51,.91)
+    +.84*gust(t,7.89,.64,1.34);
+}
+function recoil(t, frequency, damping) {
+  return t<=0 ? 0 : Math.sin(t*frequency)*Math.exp(-t*damping);
+}
+function motionAt(plant, age, wind, trailing) {
+  const t=age+plant.delay-.57*plant.x;
+  return {
+    bend:breeze(t)+.81*wind.x+.44*wind.scroll,
+    follow:breeze(t-.16-.14*plant.depth)+.81*trailing.x+.44*trailing.scroll,
+    lift:wind.y*.34-wind.scroll
+  };
+}
+const calm={bend:0,follow:0,lift:0};
 
 function leafBrush(variant) {
   const brush = document.createElement("canvas");
@@ -114,14 +126,16 @@ function point(stem,t) {
   return {x:inv*inv*stem.x+2*inv*t*stem.cx+t*t*stem.tipX,
           y:inv*inv*stem.y+2*inv*t*stem.cy+t*t*stem.tipY};
 }
-function stemFor(plant,index,age,view,wind) {
-  const {w,h,k}=view, d=plant.depth, phase=index*1.87;
-  const sway=wind.x*(7+12*d)+Math.sin(age*1.19+phase)*(2.4+2*d);
-  const x=plant.x*w, y=h+23*k;
-  const tipX=x+(plant.lean+sway)*k;
-  const tipY=h*(1-plant.height)+(wind.y*d*6-wind.scroll*(5+17*d))*k;
-  return {x,y,cx:x+(-plant.lean*.48+sway*.28)*k,cy:y+(tipY-y)*.53,
-          tipX,tipY,g:smooth(age/(2.29+.43*d))};
+function stemFor(plant,age,view,fit,air) {
+  const k=view.k*fit, d=plant.depth, u=age/plant.grow;
+  // Briefly hold at the first pair of leaves, shoot up, then straighten.
+  const g=.22*smooth(u/.28)+.61*smooth((u-.24)/.46)+.17*smooth((u-.65)/.35);
+  const spring=recoil(age-plant.grow*.73,7.4,2.15);
+  const bend=(6+20*d*d)*air.bend+(7+5*d)*spring;
+  const x=plant.x*view.w, y=view.h+15*k;
+  const tipX=x+(plant.lean+bend)*k;
+  const tipY=view.h*(1-plant.height*fit)+(air.lift*(8+8*d)+3*air.bend**2)*k;
+  return {x,y,cx:x+(-plant.lean*.37+bend*.14)*k,cy:y+(tipY-y)*.53,tipX,tipY,g};
 }
 function drawStem(c,stem,g,plant,k) {
   const end=point(stem,g);
@@ -140,42 +154,75 @@ function drawStem(c,stem,g,plant,k) {
   c.lineWidth=k*(.55+.48*plant.depth); c.strokeStyle="#becc98"; c.stroke();
   c.restore();
 }
-function leafAt(plant,index,j,age,stem,k,wind,release) {
+function leafAt(plant,index,j,age,stem,k,air,release) {
   const node=nodes[j], at=point(stem,node);
-  const open=smooth((stem.g-node)/.22);
+  const open=smooth((stem.g-node)/(.20+.018*j));
   const side=(index+j)%2===0 ? -1 : 1;
-  const pull=release===undefined ? 0 : smooth((age-release+.48)/.48);
+  const pull=release===undefined ? 0 : smooth((age-release+.54)/.54);
   const character=Math.sin(index*2.46+j*1.89);
-  const length=plant.head*k*(.63-.068*j)*open*(1+.095*character)*(1+.075*pull);
-  const sway=Math.sin(1.67*age+.93*index+j*1.6);
+  const length=plant.head*k*(.60-.064*j)*open*(1+.10*character)*(1+.075*pull);
+  const ripple=Math.sin(age*(3.8+j*.38)+1.7*j+index);
+  const flick=(air.bend-air.follow)*side;
   return {x:at.x,y:at.y,side,length,
-    angle:-1.23+open*(.88-.068*j+.23*character)-.58*pull+.066*sway+side*(wind.x*.072+wind.scroll*.087),
-    width:(.58+.42*open)*(1-.13*pull)+.044*Math.sin(1.8*age+index+j),
+    angle:-1.42+open*(1.02-.065*j+.20*character)+.26*Math.sin(Math.PI*open)
+      -.56*pull+side*.12*air.follow+.23*flick+(.024+.046*Math.abs(air.bend))*ripple,
+    width:(.30+.70*open)*(1-.22*pull)*(1-.20*Math.abs(flick))+.042*ripple,
     opacity:1};
 }
-function flyingLeaf(origin,dt,view,wind,phase) {
+function flyingLeaf(origin,dt,view,wind) {
   const p=unit(dt/origin.duration), {w,h,k}=view;
-  const base=origin.leaf, side=base.side;
-  // The first airborne point is identical to the last attached one. The curl
-  // builds after liftoff, and the leaf narrows into its own tip as it rises.
-  const curl=Math.sin(Math.PI*p)*Math.sin(p*5.9+phase);
-  const drift=(14*p+35*curl)*side+origin.inward*(57*smooth(p/.71)+33*p);
-  const rise=origin.rise*h*(.72*p+.28*smooth(p));
+  const base=origin.leaf, side=base.side, arc=Math.sin(Math.PI*p);
+  const curl=arc*Math.sin(p*7.7+origin.phase);
+  const drift=side*(15*p+35*curl)+origin.inward*48*smooth(p);
+  const loft=.64*(1-(1-p)**2)+.36*smooth((p-.23)/.77);
   const dp=wind.x-origin.wind.x, ds=wind.scroll-origin.wind.scroll;
-  return {x:base.x*w/origin.w+(drift+dp*(5+13*p))*k,
-    y:base.y*h/origin.h-rise+(wind.y-origin.wind.y)*k*6-ds*k*(6+15*p),
-    side,angle:base.angle-.88*smooth(p/.66)+.38*Math.sin(p*9.7+phase)*Math.sin(p*Math.PI),
-    width:base.width*(1-.57*Math.sin(6.3*p)**2)*(.96+.04*Math.cos(4*p)),
-    length:base.length*k/origin.k*(1-smooth(p**1.35)),opacity:1-smooth((p-.67)/.33)};
+  return {x:base.x*w/origin.w+(drift+15*p*dp)*k,
+    y:base.y*h/origin.h-h*origin.rise*loft+k*p*(8*(wind.y-origin.wind.y)-15*ds),
+    side,angle:base.angle-1.17*smooth(p/.70)+.57*arc*Math.sin(10*p+origin.phase),
+    width:base.width*(1-.69*Math.sin(p*7.1)**2),
+    length:base.length*k/origin.k*(1-smooth((p-.06)/.94)),opacity:1-smooth((p-.56)/.44)};
 }
-function drawFlower(c,heads,plant,index,age,tip,k,wind) {
-  const d=plant.depth;
-  const open=heads ? smooth((age-(.96+.24*d))/(1.60+.24*d)) : 0;
-  const bud=smooth(age/.87);
+
+// Bend the outer petals in the painted tile while keeping the face intact.
+// Rasterise unrotated, on integer scanlines, so the bands share seamless edges.
+let petalCanvas, petalContext;
+function drawCorolla(c,image,face,width,height,upper,lower) {
+  const tile=image.naturalWidth/2, sx=(face%2)*tile, sy=Math.floor(face/2)*tile;
+  if (!upper && !lower) {
+    c.drawImage(image,sx,sy,tile,tile,-width*.5,-height*.66,width,height);
+    return;
+  }
+  const pad=Math.ceil(tile*.12);
+  if (!petalCanvas) {
+    petalCanvas=document.createElement("canvas"); petalContext=petalCanvas.getContext("2d");
+  }
+  if (petalCanvas.height!==tile || petalCanvas.width!==tile+2*pad) {
+    petalCanvas.width=tile+2*pad; petalCanvas.height=tile;
+  }
+  const ctx=petalContext;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,petalCanvas.width,tile);
+  let y=0, dx=tile*upper;
+  for (let band=1;band<=10;band++) {
+    const nextY=Math.round(tile*band/10), v=nextY/tile;
+    const nextX=tile*(upper*smooth((.38-v)/.38)+lower*smooth((v-.64)/.36));
+    const shear=(nextX-dx)/(nextY-y);
+    ctx.setTransform(1,0,shear,1,pad+dx-shear*y,0);
+    ctx.drawImage(image,sx,sy+y,tile,nextY-y,0,y,tile,nextY-y);
+    y=nextY; dx=nextX;
+  }
+  const margin=pad*width/tile;
+  c.drawImage(petalCanvas,-width*.5-margin,-height*.66,width+2*margin,height);
+}
+
+function drawFlower(c,heads,plant,age,tip,k,air,still) {
+  const blooming=age-plant.grow*.54;
+  const open=heads ? smooth(blooming/(.92+.25*plant.depth)) : 0;
+  const settle=still ? 0 : recoil(blooming-.74,7.7,2.55);
+  const bud=smooth(age/.77);
   const size=plant.head*k;
   c.save(); c.translate(tip.x,tip.y);
-  const nod=.035*Math.sin(age*1.53+index)+.048*wind.x+.024*wind.scroll;
-  c.rotate(plant.turn+nod-.16*(1-open));
+  const nod=.11*air.follow+.21*(air.follow-air.bend)+.14*settle;
+  c.rotate(plant.turn+nod-.40*(1-open));
   const b=size*(.036+.12*bud)*(1-.55*open);
   if (open<.98) {
     c.save(); c.scale(b,b);
@@ -186,13 +233,40 @@ function drawFlower(c,heads,plant,index,age,tip,k,wind) {
     c.strokeStyle="#c3c991"; c.lineWidth=.072; c.stroke(); c.restore();
   }
   if (open>.002) {
-    const overshoot=1+.043*Math.sin(Math.PI*open);
-    const width=size*(.075+.925*open)*overshoot, height=size*(.20+.80*open)*overshoot;
-    const tile=heads.naturalWidth/2, col=plant.face%2, row=Math.floor(plant.face/2);
+    const width=size*(.07+.93*open)*(1+.14*settle);
+    const height=size*(.20+.80*open)*(1-.075*settle);
+    const ripple=still ? 0 : Math.sin(4.7*age+plant.face)*(.009+.010*Math.abs(air.bend));
+    const upper=.056*air.follow+.041*settle+ripple;
+    const lower=-.032*air.bend-.021*settle-ripple*.7;
     c.globalAlpha*=smooth(open/.29);
-    c.drawImage(heads,col*tile,row*tile,tile,tile,-width*.5,-height*.66,width,height);
+    drawCorolla(c,heads,plant.face,width,height,upper,lower);
   }
   c.restore();
+}
+
+function measureGarden(canvas) {
+  const {width:w,height:h,left,top}=canvas.getBoundingClientRect();
+  const k=Math.min(w/478,h/710,1.62);
+  const ink=[];
+  const range=document.createRange();
+  for (const el of document.querySelectorAll(".introduction .bio-copy, .introduction .social a")) {
+    range.selectNodeContents(el); ink.push(...range.getClientRects());
+  }
+  const portrait=document.querySelector(".portrait-lens");
+  if (portrait) ink.push(portrait.getBoundingClientRect());
+  const fits=planting.map(plant=>{
+    const x=left+plant.x*w+plant.lean*k;
+    const reach=(plant.head*.56+27)*k;
+    let floor=0;
+    for (const r of ink) {
+      if (r.left<x+reach && r.right>x-reach) floor=Math.max(floor,r.bottom-top);
+    }
+    const naturalHeight=plant.height*h+(plant.head*.78+17)*k;
+    const room=(h-floor-10*k)*(.68+.32*plant.height/.51);
+    return clamp(room/naturalHeight,.38,1);
+  });
+  const sizeLimit=1.12*fits[planting.indexOf(tallFlower)];
+  return {w,h,k,fits:fits.map(fit=>Math.min(fit,sizeLimit))};
 }
 
 export function playGarden(canvas,heads,reduced,readPointer,done) {
@@ -202,7 +276,7 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
   const flights=planting.map(()=>new Map());
   const baseScroll=window.scrollY, start=performance.now();
   const wind={x:0,y:0,scroll:0}, leafWind={x:0,y:0,scroll:0};
-  let frame=0, timer=0, last=start, closed=false;
+  let frame=0, timer=0, last=start, closed=false, view;
   canvas.hidden=false;
   function finish() {
     if (closed) return;
@@ -211,57 +285,61 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
     window.removeEventListener("resize",still);
     heads.full.removeEventListener("load",still);
     heads.miniature.removeEventListener("load",still);
-    canvas.hidden=true; canvas.style.removeProperty("opacity");
+    canvas.hidden=true;
     canvas.width=canvas.height=1;
     done();
   }
   function paint(t) {
-    const w=canvas.clientWidth, h=canvas.clientHeight;
+    if (!view || canvas.clientWidth!==Math.round(view.w) || canvas.clientHeight!==Math.round(view.h)) {
+      view=measureGarden(canvas);
+    }
+    const {w,h,k}=view;
     if (!w || !h) return;
-    const k=clamp(Math.min(w/1250,h/720),.64,1.58);
-    const view={w,h,k}, ratio=Math.min(window.devicePixelRatio||1,1.6,2560/w,1700/h);
+    const ratio=Math.min(window.devicePixelRatio||1,1.6,1700/h);
     const cw=Math.max(1,Math.round(w*ratio)), ch=Math.max(1,Math.round(h*ratio));
     if (canvas.width!==cw || canvas.height!==ch) {canvas.width=cw; canvas.height=ch;}
     c.setTransform(cw/w,0,0,ch/h,0,0); c.clearRect(0,0,w,h);
-    const leave=reduced ? 0 : smooth((t-7.02)/1.45);
-    canvas.style.opacity=String(1-leave);
     const available=image=>image.complete && image.naturalWidth>0;
     const art=available(heads.full) ? heads.full : available(heads.miniature) ? heads.miniature : null;
-    c.save(); c.translate(0,leave*leave*h*.105);
     for (const [i,plant] of planting.entries()) {
       const age=t-plant.delay;
       if (age<=0) continue;
-      const stem=stemFor(plant,i,age,view,wind);
-      drawStem(c,stem,stem.g,plant,k);
+      const air=reduced ? calm : motionAt(plant,age,wind,leafWind);
+      const fit=view.fits[i], scale=k*fit, stem=stemFor(plant,age,view,fit,air);
+      const leave=reduced ? 0 : smooth((t-8.95-.73*plant.depth)/1.14);
+      c.save(); c.globalAlpha=1-leave; c.translate(0,leave*leave*42*scale);
+      drawStem(c,stem,stem.g,plant,scale);
       for (let j=0;j<nodes.length;j++) {
         if (stem.g<=nodes[j]) continue;
-        const release=reduced ? undefined : releases[i].find(pair=>pair[0]===j)?.[1];
+        const release=reduced ? undefined : plant.lift[j];
         const brush=brushes[(i+j)%brushes.length];
         if (release===undefined || age<release) {
-          drawLeaf(c,leafAt(plant,i,j,age,stem,k,leafWind,release),brush);
+          drawLeaf(c,leafAt(plant,i,j,age,stem,scale,air,release),brush);
         } else if (!flights[i].has(j)) {
-          const previous=stemFor(plant,i,release,view,wind);
-          flights[i].set(j,{leaf:leafAt(plant,i,j,release,previous,k,leafWind,release),
+          const liftAir=motionAt(plant,release,wind,leafWind);
+          const previous=stemFor(plant,release,view,fit,liftAir);
+          flights[i].set(j,{leaf:leafAt(plant,i,j,release,previous,scale,liftAir,release),
             brush,w,h,k,wind:{...leafWind},birth:plant.delay+release,
-            duration:1.8+.16*((i+j)%4),rise:.29+.032*((i+2*j)%5),inward:plant.x<.5 ? 1 : -1});
+            duration:1.95+.19*((i+j)%4),rise:(.23+.028*((i+2*j)%5))*fit,
+            phase:1.28*i+.86*j,inward:plant.x<.75 ? 1 : -1});
         }
       }
-      drawFlower(c,art,plant,i,age,point(stem,stem.g),k,leafWind);
+      drawFlower(c,art,plant,age,point(stem,stem.g),scale,air,reduced);
+      c.restore();
     }
     if (!reduced) {
-      for (const [i,leaves] of flights.entries()) {
-        for (const [j,origin] of leaves) {
+      for (const leaves of flights) {
+        for (const origin of leaves.values()) {
           const age=t-origin.birth;
-          if (age<origin.duration) drawLeaf(c,flyingLeaf(origin,age,view,leafWind,i*1.24+j*.81),origin.brush);
+          if (age<origin.duration) drawLeaf(c,flyingLeaf(origin,age,view,leafWind),origin.brush);
         }
       }
     }
-    c.restore();
   }
   function still() { paint(5.6); }
   function advance(now) {
     const t=(now-start)/1000;
-    if (t>=8.48) {finish();return;}
+    if (t>=10.83) {finish();return;}
     const dt=clamp((now-last)/1000,0,.15);
     last=now;
     const [x,y]=readPointer(), scroll=clamp((window.scrollY-baseScroll)/Math.max(150,window.innerHeight*.49),-1,1);
