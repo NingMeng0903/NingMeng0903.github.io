@@ -6,9 +6,9 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   const wide=matchMedia("(min-width: 801px)");
   const canvas=document.querySelector(".sunflower-garden");
   const status=document.getElementById("garden-status");
-  let clicks=0, ticket=0, waiting=false, stop=null, assets=null;
+  let ticket=0, waiting=false, stop=null, assets=null;
   function reset() {
-    ticket++; clicks=0; waiting=false;
+    ticket++; waiting=false;
     if (stop) stop();
     stop=null; status.textContent="";
   }
@@ -26,9 +26,8 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   portrait.addEventListener("focus",warm);
   portrait.addEventListener("click",async ()=>{
     if (portrait.disabled || waiting || stop) return;
+    waiting=true;
     warm();
-    if (++clicks<7) return;
-    clicks=0; waiting=true;
     const id=++ticket, ready=await assets;
     if (id!==ticket) return;
     waiting=false;
