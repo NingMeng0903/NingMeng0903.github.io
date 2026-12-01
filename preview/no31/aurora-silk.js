@@ -98,11 +98,11 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
   function prepareFlow(t, sweep, pulse) {
     for (const group of groups) {
       const f = group.phase;
-      group.center = group.anchor + .039 * layers(f, .052 * t, 79);
+      group.center = group.anchor + .044 * Math.sin(.23 * t + f) + .035 * layers(f, .052 * t, 79);
       group.scale = .94 + .12 * noise(.060 * t + f, 128) + pulse * .08;
       group.currentWidth = group.width * (1 + .22 * noise(.046 * t + f, 201));
       // The bright front can move through and out of a swelling fold.
-      group.focus = group.center + group.span * .42 * noise(.070 * t + f, 243);
+      group.focus = group.center + .045 * Math.sin(.36 * t - f) + group.span * .39 * noise(.070 * t + f, 243);
       group.beam = group.strength * ((group.dominant ? 1.06 : .86) + .15 * noise(.065 * t + f, 311));
     }
     for (const b of branches) {
@@ -190,20 +190,35 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
     const sweep=ease((fold-.06)/.88);
     const t=time+14.6*sweep, rearT=time+5.1*sweep;
     const pulse=Math.sin(Math.PI*sweep)**2, traveling=-.17+1.41*sweep;
+    // Give the broad sheet its own rolling crest. The thinner one intersects
+    // it at a drifting point, with an independent tangent, curvature and depth.
+    const crossing=.50+.22*Math.sin(.32*time+roll.front+2.35*sweep+1.1*scroll)
+      +.057*Math.sin(.51*time+roll.rear-.85-1.1*sweep+.64*scroll)+.065*mouseX-.023*mouseY;
+    const frontLevel=.55-.080*scroll+.048*Math.sin(.27*time+roll.front+2.1*sweep)+.027*mouseY;
+    const frontTilt=roll.inclination+.093*Math.sin(.25*time+roll.rear+.85+1.8*sweep+.90*scroll)+.030*mouseX;
+    const frontBend=roll.bend+.026+.016*Math.sin(.29*time+roll.front+.72-1.1*sweep);
+    const frontPhase=.23*time+roll.front+.41+2.9*sweep+.88*scroll-.18*mouseX;
+    const rearTilt=.252+.131*Math.sin(.36*time+roll.rear-.95-1.8*sweep+.82*scroll)-.030*mouseX;
+    const rearBend=.060+.022*Math.sin(.32*time+roll.front+.48+1.6*sweep);
+    const rearPhase=1.28+roll.rear-.29*time-1.8*sweep+1.1*scroll+.23*mouseX;
+    const rearNear=ease(.5+.56*Math.sin(.35*time+roll.rear-.85+2.15*sweep+1.1*scroll+.21*mouseY));
+    const rearFocus=.50+.23*Math.sin(.27*rearT+roll.rear+.80);
+    function frontHeight(u, lift) {
+      return frontLevel-frontTilt*(u-.5)+frontBend*Math.sin(3.45*(u-.5)+frontPhase)
+        +.020*layers(1.55*u,.043*t,3)-lift*(.051+.012*speed);
+    }
+    function rearShape(u) {
+      return rearTilt*(u-.5)+rearBend*Math.sin(4.1*(u-.5)+rearPhase);
+    }
+    const rearLevel=frontHeight(crossing,pulse*bell(crossing-traveling,256/.27))-rearShape(crossing);
     prepareFlow(t,sweep,pulse);
     for (let x=0;x<w;x++) {
       const u=origin+(x+.5)/w*span, back=u-mouseX*.019;
-      const current=layers(1.55*u,.043*t,3);
       const swell=layers(1.8*u,.039*t,100);
       const foldShade=layers(2.0*u,-.052*t,266);
       const lift=pulse*bell(u-traveling,256/.27);
-      const edge=.56+roll.inclination*(.5-u)-.069*scroll
-        +roll.bend*Math.sin(3.2*u+.095*t+1.15*scroll+.35+roll.front)
-        +.026*current+mouseY*.023-lift*(.047+.012*speed);
-      // Opposing slopes let the narrow sheet pass behind the main flow. Its
-      // slower phase moves the crossing while both curves remain smooth.
-      const rear=.36+.24*back-.044*scroll+.055*Math.sin(3.35*back-.075*rearT+.68*scroll+1.89+roll.rear)
-        +.017*layers(back*1.65,-.037*rearT,85)+mouseY*.007;
+      const edge=frontHeight(u,lift);
+      const rear=rearLevel+rearShape(u);
       const far=.51-.14*u+.072*Math.sin(2.85*u+.047*rearT+1.3);
       let exposure=0, swelling=0;
       for (const g of groups) {
@@ -216,11 +231,12 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
       const cut=256/(.032+.017*(.5+.5*foldShade));
       const tail=256/wide, edgeScale=256/(.013+.012*concentration);
       const inner=256/(.023+.014*concentration), glass=256/(.026+.015*concentration);
-      const rearWidth=.038+.008*layers(back*1.7,.037*rearT,435);
+      const rearSpot=bell(back-rearFocus,256/.30);
+      const rearWidth=.028+.020*rearSpot+.007*layers(back*1.7,.037*rearT,435);
       const rearFalloff=256/rearWidth, rearFoot=256/.020;
-      const rearHighlight=256/(.0055+.0015*concentration);
-      const rearFade=.46+.54*bell(back-(.48+.06*noise(.036*rearT,115)),256/.36);
-      const rearPower=(.34+.34*ease((layers(2.1*back,-.055*rearT,381)+.44)/.96))*rearFade*(1-.12*scroll);
+      const rearHighlight=256/(.005+.003*rearSpot);
+      const rearPower=(.52+.22*ease((layers(2.1*back,-.055*rearT,381)+.44)/.96))
+        *(.60+.40*rearSpot)*(1-.12*scroll);
       const violet=ease((u-.43+roll.color)/.41+.11*layers(u*1.5,.038*t,20));
       const blue=bell(u-(.54+.05*noise(.038*t,35)),256/.24);
       const r=57-21*violet+3*blue,g=13+31*violet+7*blue,b=26-17*violet-9*blue;
@@ -232,17 +248,20 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         const inside=bell(a+wide*(.62+.49*swell),inner)*(.22+.58*concentration);
         const bank=bell(a+wide*.042,glass);
         const body=.72*face+.17*bell(a+wide*.25,256/.16)+.07*inside+.07*bank;
-        const front=Math.max(0,local*(body - lip*(.20+.55*concentration)));
         const rearBody=bell(z+.006,z<-.006?rearFalloff:rearFoot);
         const rearLip=bell(z+.002,rearHighlight);
-        const behind=Math.max(0,rearBody-.62*rearLip)*rearPower*(1-.55*face);
+        // Trade occlusion only where the sheets overlap. Outside the crossing,
+        // their exposure stays continuous as they pass in front of one another.
+        const transmission=1-.85*rearNear*rearBody*rearPower;
+        const front=Math.max(0,local*(body-lip*(.20+.55*concentration)))*transmission;
+        const narrow=Math.max(0,rearBody-.58*rearLip)*rearPower*(1-.62*(1-rearNear)*face);
         const ambient=bell(v-far,256/.18)*(.17+.07*swell)*(1-.24*face);
-        const sparks=Math.min(1.3,shine[y]);
-        const vein=Math.min(.70,ink[y]);
+        const sparks=Math.min(1.3,shine[y])*transmission;
+        const vein=Math.min(.70,ink[y])*transmission;
         const dither=(((x&1)*2+(y&1))^((x>>1^y>>1)&1))*.21-.315;
-        const red = r*front+(44-10*violet)*behind+22*ambient+(42-14*violet)*vein-39*sparks;
-        const green = g*front+(14+17*violet)*behind+12*ambient+(16+13*violet)*vein-32*sparks;
-        const blueInk = b*front+(14-6*violet)*behind+11*ambient+(17-8*violet)*vein-19*sparks;
+        const red = r*front+(44-10*violet)*narrow+22*ambient+(42-14*violet)*vein-39*sparks;
+        const green = g*front+(20+15*violet)*narrow+12*ambient+(16+13*violet)*vein-32*sparks;
+        const blueInk = b*front+(10-6*violet)*narrow+11*ambient+(17-8*violet)*vein-19*sparks;
         // A soft shoulder compresses only the deepest overlapping folds so the
         // quietest text and links can pass over any randomly generated caustic.
         const density=.2126*red+.7152*green+.0722*blueInk;
