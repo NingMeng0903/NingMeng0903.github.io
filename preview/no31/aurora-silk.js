@@ -1,175 +1,260 @@
-// The soft body of the light can be sampled coarsely. Its few hairline reflections
-// are drawn at screen resolution, where they can taper instead of turning blocky.
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const profiles = Float32Array.from({length: 1025}, (_, i) => Math.exp(-0.5 * (i / 256) ** 2));
-function bell(distance, inverseWidth) {
-  const i = Math.abs(distance) * inverseWidth | 0;
+// Sample the diffuse light at a modest resolution, then draw the small caustics
+// from the same curves at screen resolution. All distances below are viewport fractions.
+const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const profiles = Float32Array.from({length: 1025}, (_, i) => Math.exp(-.5 * (i / 256) ** 2));
+function bell(d, scale) {
+  const i = Math.abs(d) * scale | 0;
   return i < 1024 ? profiles[i] : 0;
 }
-function ease(value) {
-  const x = clamp(value, 0, 1);
+function ease(v) {
+  const x = clamp(v, 0, 1);
   return x * x * (3 - 2 * x);
 }
 
-// A few glints travel along the rolled lip. Each has its own start, length,
-// spread and tint. Fade their ends into the body of the fold.
-const filaments = [
-  {at: .16, span: .29, inset: .13, fan: .26, ink: "255,255,251", alpha: .74, width: 1.3},
-  {at: .18, span: .21, inset: .24, fan: .38, ink: "255,255,255", alpha: .54, width: .8},
-  {at: .16, span: .25, inset: .29, fan: .56, ink: "100,163,172", alpha: .19, width: .8},
-  {at: .21, span: .19, inset: .45, fan: .53, ink: "253,255,252", alpha: .56, width: .8},
-  {at: .73, span: .31, inset: .035, fan: -.17, ink: "255,253,245", alpha: .91, width: 1.5},
-  {at: .75, span: .26, inset: .15, fan: -.12, ink: "250,255,255", alpha: .67, width: .8},
-  {at: .77, span: .22, inset: .25, fan: -.19, ink: "135,132,177", alpha: .20, width: .85}
-];
+// All randomness is sampled once, never inside the animation loop. Advection of
+// smooth noise through independent channels changes shape, thickness and exposure.
+function lightField(seed) {
+  let state = seed >>> 0;
+  function rand() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  }
+  const range = (a, b) => a + (b - a) * rand();
+  const lattice = Float32Array.from({length: 512}, () => range(-1, 1));
+  function noise(t, channel) {
+    const i = Math.floor(t), f = t - i;
+    const k = f * f * f * (f * (f * 6 - 15) + 10);
+    const a = lattice[(i + channel) & 511];
+    return a + (lattice[(i + channel + 1) & 511] - a) * k;
+  }
+  function layers(x, t, key) {
+    return .59 * noise(x + t, key) + .27 * noise(2.19 * x - .76 * t, key + 47)
+         + .14 * noise(4.61 * x + 1.27 * t, key + 157);
+  }
 
-export function createAurora(canvas, context) {
+  const groups = [], branches = [];
+  const roll = {
+    front:range(-1.2,1.2), rear:range(-1.45,1.45), inclination:range(.29,.49),
+    bend:range(.085,.153), color:range(-.08,.095), dominant:Math.floor(rand()*3)
+  };
+  const anchors = [range(.12,.27), range(.42,.63), range(.75,.91)];
+  for (let j = 0; j < anchors.length; j++) {
+    const group = {
+      anchor: anchors[j], phase: range(0, 32), span: range(.12, .23),
+      spread: range(.080, .157), strength: range(.79, 1.09), width: range(.055, .125),
+      dominant:j===roll.dominant
+    };
+    groups.push(group);
+    // Splits grow in either flow direction. Some reconverge. Others leave their
+    // parent's optical surface and fade. The shorter channels inherit a fork of
+    // an existing path, so their branches stay attached as the field rolls.
+    const forward = j === 0 ? 1 : j === 2 ? -1 : rand() < .5 ? 1 : -1;
+    function make(parent, root, length, depth, rejoin, exposure) {
+      const mothership = parent < 0, pearl = rand() < .83;
+      branches.push({
+        group, parent, root, length, depth, rejoin, exposure,
+        offset: range(0, 40), belly: range(.29, .67), radius: mothership ? range(.013,.024) : range(.006,.014),
+        glint: range(.29, .76), hair: range(.9, 2.4),
+        pearl, tint: pearl ? '255,255,251' : j === 2 ? '140,133,167' : '103,149,154'
+      });
+      return branches.length - 1;
+    }
+    const side = j === 1 && rand() < .58 ? 1 : -1;
+    const length = forward * range(.22, .38);
+    const depth = side * range(.055, .118);
+    const root = -length * range(.26, .54);
+    const primary = make(-1, root, length, depth, rand() < .57, range(.75, 1.09));
+    const q = range(.22,.54);
+    const offspring = make(primary, root + length * q, length * range(.34,.68),
+      depth * range(.42,.83) * (rand() < .64 ? 1 : -1), rand() < .43, range(.50,.81));
+    if (rand() < .72 || j === 1) {
+      const q2 = range(.34,.65);
+      const p = branches[offspring];
+      make(offspring, p.root + p.length * q2, p.length * range(.35,.80),
+        -depth * range(.20,.39), rand() < .46, range(.30,.59));
+    }
+    if (rand() < .74 || j === 0) {
+      make(-1, root + length * range(.28,.79), -length * range(.42,.85),
+        -depth * range(.44,.95), rand() < .47, range(.49,.74));
+    }
+  }
+  return {noise,layers,groups,branches,roll};
+}
+
+export function createAurora(canvas, context, seed = Math.random() * 4294967296) {
   if (!context) return null;
+  const {noise, layers, groups, branches, roll} = lightField(seed);
   const buffer = document.createElement("canvas");
-  const fieldContext = buffer.getContext("2d", {alpha: false});
+  const fieldContext = buffer.getContext("2d", {alpha:false});
   const softContext = fieldContext || context;
-  let image, edges, thicknesses, aspect = 1, pixelScale = 1;
+  let image, ink, shine, aspect = 1, pixelScale = 1;
 
   function resize(width, height) {
     aspect = width / height;
-    const fieldScale = Math.min(.48, 448 / width, 326 / height);
-    const sw = Math.max(1, Math.round(width * fieldScale));
-    const sh = Math.max(1, Math.round(height * fieldScale));
+    const small = Math.min(.48, 448 / width, 326 / height);
+    const sw = Math.max(1, Math.round(width * small)), sh = Math.max(1, Math.round(height * small));
     if (!image || image.width !== sw || image.height !== sh) {
-      buffer.width = sw;
-      buffer.height = sh;
+      buffer.width = sw; buffer.height = sh;
       image = softContext.createImageData(sw, sh);
       image.data.fill(255);
-      edges = new Float32Array(sw);
-      thicknesses = new Float32Array(sw);
+      ink = new Float32Array(sh);
+      shine = new Float32Array(sh);
+      branches.forEach(branch => { branch.curve = new Float32Array(sw); });
     }
-    const target = fieldContext ? Math.min(window.devicePixelRatio || 1, 1.25, 1792 / width, 1250 / height) : fieldScale;
-    const cw = Math.max(1, Math.round(width * target));
-    const ch = Math.max(1, Math.round(height * target));
-    if (canvas.width !== cw || canvas.height !== ch) {
-      canvas.width = cw;
-      canvas.height = ch;
-    }
+    const target = fieldContext ? Math.min(window.devicePixelRatio || 1, 1.25, 1792 / width, 1250 / height) : small;
+    const cw = Math.max(1, Math.round(width * target)), ch = Math.max(1, Math.round(height * target));
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     pixelScale = target;
   }
 
-  function drawFilaments(t, sweep, pulse, px) {
-    const w = canvas.width, h = canvas.height, samples = edges.length - 1;
-    for (let j = 0; j < filaments.length; j++) {
-      const strand = filaments[j];
-      const left = j < 4;
-      // Both the stroke and its gradient are in the same projected coordinates.
-      const drift = (left ? .072 : .048) * Math.sin(.102 * t + (left ? -.3 : 1.8) + 2.9 * sweep);
-      const middle = strand.at + drift + px * (left ? .012 : -.008);
-      const start = middle - strand.span / 2, end = middle + strand.span / 2;
-      const brightness = strand.alpha * (.74 + .26 * pulse);
-      const gradient = context.createLinearGradient(start * w, 0, end * w, 0);
-      gradient.addColorStop(0, `rgba(${strand.ink},0)`);
-      gradient.addColorStop(left ? .42 : .60, `rgba(${strand.ink},${brightness})`);
-      gradient.addColorStop(1, `rgba(${strand.ink},0)`);
+  function prepareFlow(t, sweep, pulse) {
+    for (const group of groups) {
+      const f = group.phase;
+      group.center = group.anchor + .071 * layers(f, .093 * t, 79);
+      group.scale = .82 + .26 * noise(.11 * t + f, 128) + pulse * .15;
+      group.currentWidth = group.width * (1 + .50 * noise(.073 * t + f, 201));
+      // The bright front can move through and out of a swelling fold.
+      group.focus = group.center + group.span * .73 * noise(.16 * t + f, 243);
+      group.beam = group.strength * ((group.dominant ? 1.06 : .85) + .29 * noise(.12 * t + f, 311));
+    }
+    for (const b of branches) {
+      const g = b.group, phase = b.offset;
+      b.start = g.center + b.root * g.scale;
+      b.reach = b.length * g.scale;
+      b.lift = b.depth * (.90 + .23 * noise(phase + .11 * t, 399));
+      b.split = b.belly + .09 * noise(phase + .12 * t, 32);
+      const breath = ease((noise(phase + .105 * t + .4 * sweep, 170) + .71) / 1.36);
+      const floor = b.parent < 0 ? (g.dominant ? .64 : .40) : .13;
+      b.energy = b.exposure * (floor + .91 * breath + .17 * pulse) * (.72 + .30 * g.beam);
+      b.focus = b.glint + .14 * noise(.16 * t + phase, 373);
+      b.bend = .25 * noise(.10 * t + phase, 227);
+    }
+  }
+
+  // Add the local optical density on one side of a fork and a thinner bright
+  // core on the other. Only a narrow vertical span has to be visited.
+  function sampleBranches(u, col, edge, t) {
+    const h = image.height;
+    ink.fill(0); shine.fill(0);
+    for (let i = 0; i < branches.length; i++) {
+      const b = branches[i], q = (u - b.start) / b.reach, s = clamp(q,0,1);
+      const bow = s < b.split ? ease(s / b.split) : ease((1-s) / (1-b.split));
+      const bend = s * s * (3 - 2 * s);
+      const shape = b.rejoin ? bow : .35 * bow + .82 * bend;
+      const parent = b.parent < 0 ? edge : branches[b.parent].curve[col];
+      const pos = parent + b.lift * shape * (1 + b.bend * (s-.5));
+      b.curve[col] = pos;
+      if (q <= 0 || q >= 1) continue;
+      const envelope = ease(s / .16) * ease((1-s) / (b.rejoin ? .14 : .34));
+      const focal = bell(s-b.focus, 256 / .19);
+      const energy = b.energy * envelope * (.45 + .65 * focal);
+      const width = b.radius * (.39 + .73 * bow) * (.87 + .32 * noise(s * 3.3 + b.offset + t * .092, 405));
+      const radius = Math.max(1 / h, width), halo = 2.36 * radius;
+      const first = Math.max(0, Math.floor((pos - 2.9 * halo) * h));
+      const last = Math.min(h-1, Math.ceil((pos + 2.9 * halo) * h));
+      const haloScale = 256/halo, bodyScale = 256/radius, coreScale = 256 / (.35 * radius + .0014);
+      for (let y=first; y<=last; y++) {
+        const d = (y+.5)/h - pos;
+        const cloud = bell(d+radius*.31, haloScale);
+        const bank = bell(d+radius*.79, bodyScale);
+        const glint = bell(d-radius*.13, coreScale);
+        ink[y] += energy * (.37 * cloud + .67 * bank);
+        shine[y] += energy * (.21 + .44 * focal) * glint;
+      }
+    }
+  }
+
+  // A tapered core follows each branch. Its two ends fade at different rates;
+  // the strongest glint rides only a short section of the path.
+  function drawCaustics(origin, span) {
+    const w=canvas.width, h=canvas.height, sw=image.width;
+    for (const b of branches) {
+      const first = (b.start-origin)/span, dx=b.reach/span;
+      const lo = Math.max(.02, b.focus-.32), hi = Math.min(.98,b.focus+.31);
+      const x0=(first+dx*lo)*w, x1=(first+dx*hi)*w;
+      if (Math.max(x0,x1)<0 || Math.min(x0,x1)>w) continue;
+      const peak = clamp(b.energy * (b.pearl ? .97 : .38), 0, .97);
+      const gradient = context.createLinearGradient(x0,0,x1,0);
+      gradient.addColorStop(0,'rgba('+b.tint+',0)');
+      gradient.addColorStop((b.focus-lo)/(hi-lo),'rgba('+b.tint+','+peak+')');
+      gradient.addColorStop(1,'rgba('+b.tint+',0)');
       context.beginPath();
-      for (let k = 0; k <= 36; k++) {
-        const q = k / 36, x = start + (end - start) * q;
-        const sample = clamp(x * samples, 0, samples), a = Math.floor(sample), b = Math.min(a + 1, samples);
-        const mix = sample - a;
-        const lip = edges[a] + (edges[b] - edges[a]) * mix;
-        const width = thicknesses[a] + (thicknesses[b] - thicknesses[a]) * mix;
-        const bow = Math.sin(Math.PI * q) * (.055 + .023 * Math.sin(j * 1.7 + t * .08));
-        const depth = strand.inset + strand.fan * (left ? 1 - q : q) ** 2 + bow;
-        const y = (lip - width * depth) * h;
-        if (k === 0) context.moveTo(x * w, y);
-        else context.lineTo(x * w, y);
+      for (let side=0;side<2;side++) {
+        for (let k=0;k<=34;k++) {
+          const f=side ? 1-k/34 : k/34;
+          const x=first+dx*(lo+(hi-lo)*f);
+          const sample=clamp(x*sw-.5,0,sw-1), i=Math.floor(sample);
+          const y=(b.curve[i]+(b.curve[Math.min(sw-1,i+1)]-b.curve[i])*(sample-i))*h;
+          const thickness=b.hair*pixelScale*(.10+1.85*f*(1-f))*(.74+.51*b.energy);
+          const yy=y+(side ? thickness : -thickness);
+          if (k===0 && !side) context.moveTo(x*w,yy); else context.lineTo(x*w,yy);
+        }
       }
-      context.strokeStyle = gradient;
-      context.lineWidth = strand.width * pixelScale;
-      context.stroke();
+      context.fillStyle=gradient;
+      context.fill();
     }
   }
 
-  function draw(time, scroll, mouseX, mouseY, fold = 0, speed = 0) {
+  function draw(time, scroll, mouseX, mouseY, fold=0, speed=0) {
     if (!image) return;
-    const {width: w, height: h, data} = image;
-    const span = clamp(.75 + aspect * .15, .8, 1.12);
-    const sweep = ease((fold - .06) / .88);
-    const t = time + 13.8 * sweep, rearT = time + 4.9 * sweep, farT = time + 2.8 * sweep;
-    const pulse = Math.sin(Math.PI * sweep) ** 2;
-    const traveling = -.18 + 1.46 * sweep;
-    const leftLobe = .16 + .13 * Math.sin(.071 * t + .4);
-    const rightLobe = .78 + .095 * Math.sin(.091 * t + 1.1);
-    const weave = .11 * t + 1.3 * scroll;
-    for (let x = 0; x < w; x++) {
-      const u = .5 + ((x + .5) / w - .5) * span;
-      const frontX = u + mouseX * .032, backX = u + mouseX * .012;
-      const left = bell(frontX - leftLobe, 256 / .22);
-      const right = bell(frontX - rightLobe, 256 / .145);
-      const pinch = bell(frontX - (.57 + .10 * Math.sin(weave)), 256 / .115);
-      const lift = pulse * bell(frontX - traveling, 256 / .19);
-      const split = .5 + .5 * Math.sin(5.6 * frontX - .087 * t + .28);
-      const wide = .040 + .134 * left + .058 * right + .030 * split;
-      const edge = .76 - .38 * frontX - .082 * scroll
-        + .095 * Math.sin(5.0 * frontX + .166 * t + 1.8 * scroll + .12)
-        + .045 * Math.sin(9.2 * frontX - .103 * t - 1.1 * scroll + .48)
-        + mouseY * .022 - lift * (.10 + .028 * speed);
-      edges[x] = edge;
-      thicknesses[x] = wide;
-
-      const rear = .68 - .30 * backX - .052 * scroll
-        + .125 * Math.sin(5.4 * backX - .113 * rearT + 1.25 * scroll + 2.15)
-        + .055 * Math.sin(8.1 * backX + .101 * rearT - .6 * scroll + .59)
-        + mouseY * .009;
-      const far = .50 - .12 * u + .133 * Math.sin(3.4 * u + .074 * farT + 1.16)
-        + .041 * Math.sin(6.5 * u - .059 * farT + .5 * scroll) + mouseY * .004;
-      const turn = .5 + .5 * Math.cos(4.5 * backX + .133 * rearT - .63);
-      const rearTail = 256 / (.038 + .072 * turn);
-      const rearFoot = 256 / (.018 + .016 * (1 - turn));
-      const rearLip = 256 / (.006 + .007 * turn);
-      const upper = 256 / wide, lower = 256 / (.018 + .024 * (1 - pinch) + .013 * split);
-      const glintWidth = 256 / (.0065 + .008 * left + .004 * right);
-      const shimmer = (.40 + .52 * right + .21 * lift) * (1 - .61 * pinch);
-      const gleam = .20 + .39 * left + .30 * right + .21 * lift;
-      const lit = .56 + .37 * left + .22 * right + .14 * lift;
-      const innerOffset = wide * (.50 + .36 * split);
-      const innerWidth = 256 / (.011 + .010 * split);
-      const shadeWidth = 256 / (.020 + .016 * split);
-      const rearPower = (.19 + .57 * bell(backX - (.30 + .12 * Math.sin(.13 * rearT)), 256 / .17)
-        + .53 * bell(backX - (.71 + .09 * Math.cos(.10 * rearT)), 256 / .11)) * (1 - .15 * scroll);
-      const crossing = bell(edge - rear, 256 / .060) * right;
-
-      const violet = ease((frontX - .46) / .36 + .064 * Math.sin(.080 * t));
-      const blue = bell(frontX - (.56 + .055 * Math.sin(.08 * t)), 256 / .17);
-      const inkR = 48 - 20 * violet + 5 * blue;
-      const inkG = 11 + 28 * violet + 10 * blue;
-      const inkB = 23 - 15 * violet - 10 * blue;
-      const localRays = bell(frontX - leftLobe + .015, 256 / .082) + .71 * bell(frontX - rightLobe, 256 / .071);
-      const striation = .046 * localRays * (Math.sin(93 * frontX + weave)
-        + .57 * Math.sin(157 * frontX - .65 * weave));
-      const rearR = 36 - 8 * violet, rearG = 17 + 6 * violet, rearB = 6 + 3 * violet;
-      for (let y = 0, i = x * 4; y < h; y++, i += w * 4) {
-        const v = (y + .5) / h;
-        const a = v - edge, b = v - rear;
-        const face = bell(a + wide * .22, a < -wide * .22 ? upper : lower);
-        const lip = bell(a + wide * .12, glintWidth);
-        const shade = bell(a + wide * .05, shadeWidth);
-        const bloom = bell(a + wide * .28, 256 / .128);
-        const inside = bell(a + innerOffset, innerWidth) * left;
-        const body = (.67 + striation) * face + .24 * bloom + .25 * shade + .16 * inside;
-        const foreground = Math.max(0, lit * body - lip * shimmer * .67);
-        // Overlapping sheets mask one another a little. The rear face falls off
-        // into a longer, softer tail; the small specular lip is on the front only.
-        const distantFace = bell(b + .014, b < -.014 ? rearTail : rearFoot);
-        const behind = Math.max(0, distantFace - .47 * bell(b + .004, rearLip)) * rearPower * (1 - .51 * face);
-        const ambient = bell(v - far, 256 / .18) * (.18 + .08 * turn) * (1 - .25 * face);
-        const pearl = lip * gleam * (1 + .70 * crossing);
-        // A stable sub-LSB offset breaks broad bands on 8-bit output without temporal grain.
-        const dither = (((x & 1) * 2 + (y & 1)) ^ ((x >> 1 ^ y >> 1) & 1)) * .22 - .33;
-        data[i]     = 255 - inkR * foreground - rearR * behind - 24 * ambient + 3.1 * pearl + dither;
-        data[i + 1] = 255 - inkG * foreground - rearG * behind - 12 * ambient + 1.9 * pearl + dither;
-        data[i + 2] = 255 - inkB * foreground - rearB * behind - 11 * ambient - (1.3 + 2.5 * crossing) * pearl + dither;
+    const {width:w,height:h,data}=image;
+    const span=clamp(.78+aspect*.17,.84,1.14);
+    const origin=.5-.5*span+mouseX*.031;
+    const sweep=ease((fold-.06)/.88);
+    const t=time+14.6*sweep, rearT=time+5.1*sweep;
+    const pulse=Math.sin(Math.PI*sweep)**2, traveling=-.17+1.41*sweep;
+    prepareFlow(t,sweep,pulse);
+    for (let x=0;x<w;x++) {
+      const u=origin+(x+.5)/w*span, back=u-mouseX*.019;
+      const current=layers(3.0*u,.092*t,3);
+      const swell=layers(3.9*u,.087*t,100);
+      const grain=layers(10.8*u,.154*t,149);
+      const foldShade=layers(4.85*u,-.114*t,266);
+      const lift=pulse*bell(u-traveling,256/.18);
+      const edge=.56+roll.inclination*(.5-u)-.069*scroll + roll.bend*Math.sin(4.6*u+.133*t+1.7*scroll+.35+roll.front)
+        + .088*current + .036*layers(6.8*u,-.068*t,215) + mouseY*.023-lift*(.105+.024*speed);
+      const rear=.64-.26*back-.044*scroll+.139*Math.sin(4.66*back-.11*rearT+.85*scroll+1.89+roll.rear)
+        +.089*layers(back*2.75,-.069*rearT,85)+mouseY*.007;
+      const far=.52-.14*u+.12*Math.sin(3.4*u+.070*rearT+1.3)+.039*layers(u*3.3,.061*rearT,321);
+      let exposure=0, swelling=0;
+      for (const g of groups) {
+        exposure+=g.beam*bell(u-g.focus,256/g.spread);
+        swelling+=g.currentWidth*bell(u-g.center,256/g.span);
+      }
+      const wide=clamp(.018+swelling*(.75+.63*swell)+.021*grain,.022,.218);
+      const concentration=ease((foldShade+.91)/1.67);
+      const local=.065 + exposure*(.62+.42*concentration+.23*grain)+.28*lift;
+      const cut=256/(.016+.020*(.5+.5*foldShade)+.012*wide);
+      const tail=256/wide, edgeScale=256/(.004+.016*concentration);
+      const inner=256/(.012+.019*concentration), glass=256/(.019+.024*concentration);
+      const rearWidth=.043+.044*(1+layers(back*3.15,.072*rearT,435));
+      const rearFalloff=256/rearWidth, rearFoot=256/(.018+.16*rearWidth);
+      const rearPower=(.20+.52*ease((layers(4.6*back,-.12*rearT,381)+.44)/.96))*(1-.15*scroll);
+      const violet=ease((u-.43+roll.color)/.41+.24*layers(u*2.2,.075*t,20));
+      const blue=bell(u-(.54+.10*noise(.068*t,35)),256/.21);
+      const r=57-21*violet+3*blue,g=13+31*violet+7*blue,b=26-17*violet-9*blue;
+      sampleBranches(u,x,edge-wide*.12,t);
+      for (let y=0,i=x*4;y<h;y++,i+=4*w) {
+        const v=(y+.5)/h, a=v-edge, z=v-rear;
+        const face=bell(a+wide*.22,a < -wide*.22 ? tail : cut);
+        const lip=bell(a+wide*.12,edgeScale);
+        const inside=bell(a+wide*(.62+.49*swell),inner)*(.22+.58*concentration);
+        const bank=bell(a+wide*.042,glass);
+        const body=(.67+.12*grain)*face+.17*bell(a+wide*.25,256/.14)+.22*inside+.17*bank;
+        const front=Math.max(0,local*(body - lip*(.20+.55*concentration)));
+        const behind=bell(z+.014,z<-.014?rearFalloff:rearFoot)*rearPower*(1-.51*face);
+        const ambient=bell(v-far,256/.18)*(.17+.07*swell)*(1-.24*face);
+        const sparks=Math.min(1.3,shine[y]);
+        const vein=Math.min(1.32,ink[y]);
+        const dither=(((x&1)*2+(y&1))^((x>>1^y>>1)&1))*.21-.315;
+        data[i]  =255-r*front-(33-6*violet)*behind-22*ambient-(42-14*violet)*vein+39*sparks+dither;
+        data[i+1]=255-g*front-(14+10*violet)*behind-12*ambient-(16+13*violet)*vein+32*sparks+dither;
+        data[i+2]=255-b*front-(7+3*violet)*behind-11*ambient-(17-8*violet)*vein+19*sparks+dither;
       }
     }
-    softContext.putImageData(image, 0, 0);
-    if (fieldContext) context.drawImage(buffer, 0, 0, canvas.width, canvas.height);
-    drawFilaments(time, sweep, pulse, mouseX);
+    softContext.putImageData(image,0,0);
+    if (fieldContext) context.drawImage(buffer,0,0,canvas.width,canvas.height);
+    drawCaustics(origin,span);
   }
-  return {draw, resize};
+  return {draw,resize};
 }

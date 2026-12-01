@@ -26,6 +26,7 @@ export function createProfileScene(reduced) {
 
   function measure() {
     root.setAttribute("data-profile-measuring","");
+    stage.style.setProperty("--face-rest-y","0px");
     const viewport=root.clientWidth, height=root.clientHeight;
     const headerHeight=header.offsetHeight, available=height-headerHeight;
     const frame=stage.getBoundingClientRect();
@@ -44,12 +45,23 @@ export function createProfileScene(reduced) {
       const base=baseline.getBoundingClientRect().top-frame.top-n.y;
       if (m.actualBoundingBoxAscent) inkCenter=base+(m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2;
     }
+    // The reading grid shares one row. Trim font leading from that row on both
+    // screen sizes so the resting portrait is centred on the visible letters.
+    const restShift=n.y+inkCenter-(p.y+p.h/2);
+    stage.style.setProperty("--face-rest-y",restShift.toFixed(3)+"px");
+    p.y+=restShift;
     function place(el,x,y,scale,arcX=0,arcY=0) {
       const box=boxes.get(el);
       for (const [key,value] of [["--pose-x",x-box.x],["--pose-y",y-box.y],["--arc-x",arcX],["--arc-y",arcY]]) {
         el.style.setProperty(key,value.toFixed(2)+"px");
       }
       el.style.setProperty("--growth",(scale-1).toFixed(6));
+    }
+    function placeFace(x,y,diameter) {
+      // Only the horizontal path bends. Vertical position and diameter share
+      // one monotone curve, including the top edge and centre of the portrait.
+      const bow=clamp((p.x-x)*.15,-28,28);
+      place(portrait,x,y,diameter/p.w,bow,0);
     }
 
     const phone=window.matchMedia("(max-width: 650px)").matches;
@@ -61,17 +73,17 @@ export function createProfileScene(reduced) {
       const nameSpace=width-face-clamp(width*.04,10,19);
       const sn=Math.min(1.92,nameSpace/n.w);
       const sf=Math.min(1.19,width/f.w), sc=Math.min(1.07,width/c.w), sl=Math.min(1.07,width/l.w);
-      // The Chinese signature sits below the English on a phone and has visible weight of its own.
-      const nameAxis=(inkCenter*.58+n.h*.5*.42)*sn;
+      const nameAxis=inkCenter*sn;
       const above=Math.max(face/2,nameAxis), below=Math.max(face/2,n.h*sn-nameAxis);
       const gap1=clamp(available*.044,18,36), gap2=clamp(available*.028,14,24);
       const bodyHeight=above+below+gap1+f.h*sf+gap2+c.h*sc+10+l.h*sl;
-      enhanced=sn>=1 && bodyHeight<=available-30;
+      const y=Math.max(10,(available-45-bodyHeight)*.44,p.y+9-(above-face/2));
+      enhanced=sn>=1 && y+bodyHeight<=available-18;
       if (enhanced) {
-        const y=Math.max(10,(available-45-bodyHeight)*.44), axis=y+above;
+        const axis=y+above;
         const fy=axis+below+gap1, cy=fy+f.h*sf+gap2;
         place(name,x,axis-nameAxis,sn,4,-8);
-        place(portrait,x+width-face,axis-face/2,face/p.w,-8,-24);
+        placeFace(x+width-face,axis-face/2,face);
         place(focus,x,fy,sf,0,-4);
         place(copy,x,cy,sc);
         place(social,x,cy+c.h*sc+10,sl);
@@ -88,12 +100,12 @@ export function createProfileScene(reduced) {
       const above=Math.max(face/2,inkCenter*sn), below=Math.max(face/2,(n.h-inkCenter)*sn);
       const body=Math.max(f.h*sf,c.h*sc+linkGap+l.h*sl);
       const total=above+below+verticalGap+body;
-      if (total<=available-43) {
+      const top=Math.max(14,(available-40-total)*.46,p.y+12-(above-face/2));
+      if (top+total<=available-26) {
         enhanced=true;
-        const top=Math.max(14,(available-40-total)*.46);
         const axis=top+above, textY=axis+below+verticalGap;
         place(name,x,axis-inkCenter*sn,sn,12,-6);
-        place(portrait,rx,axis-face/2,face/p.w,clamp(width*.028,13,37),-clamp(available*.055,21,49));
+        placeFace(rx,axis-face/2,face);
         place(focus,x,textY,sf,-4,-5);
         place(copy,rx,textY,sc,4,-3);
         place(social,rx,textY+c.h*sc+linkGap,sl,4,0);
@@ -104,13 +116,14 @@ export function createProfileScene(reduced) {
         const focusScale=Math.min(1.14,left/f.w), copyScale=Math.min(1.12,right/c.w);
         const leftRow=Math.max(faceSmall,n.h*nameScale);
         const leftHeight=leftRow+12+f.h*focusScale, rightHeight=c.h*copyScale+8+l.h*sl;
-        enhanced=nameScale>=.95 && Math.max(leftHeight,rightHeight)<=available-22;
+        const lowTop=Math.max(7,(available-leftHeight-22)*.44,p.y+6-(leftRow-faceSmall)/2);
+        enhanced=nameScale>=.95 && Math.max(lowTop+leftHeight,rightHeight+12)<=available-10;
         if (enhanced) {
-          const top=Math.max(7,(available-leftHeight-22)*.44), axis=top+leftRow/2;
+          const axis=lowTop+leftRow/2;
           const textY=Math.max(8,(available-rightHeight-22)*.46);
           place(name,x,axis-inkCenter*nameScale,nameScale,2,-5);
-          place(portrait,x+left-faceSmall,axis-faceSmall/2,faceSmall/p.w,12,-12);
-          place(focus,x,top+leftRow+12,focusScale);
+          placeFace(x+left-faceSmall,axis-faceSmall/2,faceSmall);
+          place(focus,x,lowTop+leftRow+12,focusScale);
           place(copy,rx,textY,copyScale);
           place(social,rx,textY+c.h*copyScale+8,sl);
         }
@@ -146,8 +159,9 @@ export function createProfileScene(reduced) {
       phase("--bow",16*fraction*fraction*(1-fraction)*(1-fraction));
       phase("--name-move",remaining(.035,.91));
       phase("--name-size",remaining(.085,.96));
-      phase("--face-move",remaining(0,.86));
-      phase("--face-size",remaining(0,.79));
+      const faceMove=remaining(0,.88);
+      phase("--face-move",faceMove);
+      phase("--face-bow",4*faceMove*(1-faceMove));
       phase("--focus-move",remaining(.085,.96));
       phase("--copy-move",remaining(.10,.95));
       phase("--copy-size",remaining(.12,.97));
