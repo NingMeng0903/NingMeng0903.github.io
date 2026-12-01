@@ -95,6 +95,25 @@ export function createProfileScene(reduced) {
         place(portrait,rightX,py,sp);
         place(copy,rightX,cy,sc);
         place(social,rightX,cy+c.h*sc+socialGap,sl);
+      } else {
+        // Give a short landscape window two independent columns: face and name
+        // at the left, the full biography at the right. Both return to the same compact layout.
+        const faceH=Math.min(p.h*1.11,available*.34);
+        const smallFocus=Math.min(sf,1.12);
+        const smallName=Math.min(sn,1.58,(available-36-faceH-f.h*smallFocus)/n.h);
+        const smallCopy=Math.min(1.15,rightWidth/c.w);
+        const rightHeight=c.h*smallCopy+8+l.h*sl;
+        enhanced=smallName>=1.04 && rightHeight<=available-14;
+        if (enhanced) {
+          const leftHeight=faceH+9+n.h*smallName+9+f.h*smallFocus;
+          const py=Math.max(5,(available-leftHeight)*.38), ny=py+faceH+9;
+          const cy=Math.max(8,(available-20-rightHeight)*.5);
+          place(portrait,margin,py,faceH/p.h);
+          place(name,margin,ny,smallName);
+          place(focus,margin,ny+n.h*smallName+9,smallFocus);
+          place(copy,rightX,cy,smallCopy);
+          place(social,rightX,cy+c.h*smallCopy+8,sl);
+        }
       }
     }
     run=enhanced ? Math.ceil(Math.max(clamp(available*.76,265,790),available-stage.offsetHeight+58)) : 0;
