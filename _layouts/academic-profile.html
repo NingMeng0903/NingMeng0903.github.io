@@ -22,6 +22,7 @@ layout: null
   {% endif %}
   <link rel="icon" href="{{ '/images/favicon.svg' | relative_url }}">
   <link rel="preload" as="font" type="font/woff2" href="{{ profile_assets }}type/instrument-sans-latin.woff2" crossorigin>
+  <link rel="modulepreload" media="(min-width: 801px)" href="{{ profile_assets }}sunflowers.js?v=2">
   <link rel="stylesheet" href="{{ profile_assets }}daylight.css?v={{ site.time | date: '%s' }}">
   <script type="module" src="{{ profile_assets }}daylight.js?v={{ site.time | date: '%s' }}"></script>
   <script type="module" src="{{ profile_assets }}no31.js?v={{ site.time | date: '%s' }}"></script>
@@ -42,7 +43,7 @@ layout: null
           <p class="focus intro-piece">My research focuses on robotic perception, control, and manipulation.</p>
         </div>
         <div class="biography">
-          <button class="portrait-lens intro-piece" type="button" disabled aria-label="Pei Liu's portrait"><img class="portrait" src="{{ '/images/profile.png' | relative_url }}" width="1280" height="1280" alt="Pei Liu" decoding="async" fetchpriority="high" draggable="false"></button>
+          <button class="portrait-lens intro-piece" type="button" disabled aria-label="Pei Liu's portrait"><img class="portrait" src="{{ '/images/profile.png' | relative_url }}" srcset="{{ profile_assets }}portrait.webp 640w, {{ '/images/profile.png' | relative_url }} 1280w" sizes="(max-width: 650px) 110px, 280px" width="1280" height="1280" alt="Pei Liu" decoding="async" fetchpriority="high" draggable="false"></button>
           <p class="bio-copy intro-piece">I studied Automotive Engineering at the Technical University of Munich and conducted my master’s research at the University of Hong Kong under the supervision of <a href="https://mech.hku.hk/academic-staff/jiang-z-l/">Prof. Zhongliang Jiang</a> and <a href="https://www.ce.cit.tum.de/en/air/people/prof-dr-ing-habil-alois-knoll/">Prof. Alois Knoll</a>.</p>
           <div class="social intro-piece">
             <a href="mailto:{{ site.author.email | escape }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 5h16a2 2 0 0 1 2 2v.5l-10 6.2L2 7.5V7a2 2 0 0 1 2-2Zm18 4.3V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.3l9.2 5.7a1.5 1.5 0 0 0 1.6 0Z"/></svg><span>Email</span></a>

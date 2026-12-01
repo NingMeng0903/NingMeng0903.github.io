@@ -17,13 +17,17 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
     if (!wide.matches) reset();
     else if (portrait.disabled) clicks=0;
   }
+  function warm() {
+    if (portrait.disabled || assets) return;
+    assets=import("./sunflowers.js?v=2").then(({loadHeads,playGarden})=>
+      ({heads:loadHeads(),playGarden})
+    ).catch(()=>{ assets=null; return null; });
+  }
+  portrait.addEventListener("pointerenter",warm,{passive:true});
+  portrait.addEventListener("focus",warm);
   portrait.addEventListener("click",async ()=>{
     if (portrait.disabled || waiting || stop) return;
-    if (!assets) {
-      assets=import("./sunflowers.js?v=1").then(async ({loadHeads,playGarden})=>
-        ({heads:await loadHeads(),playGarden})
-      ).catch(()=>{ assets=null; return null; });
-    }
+    warm();
     if (++clicks<7) return;
     clicks=0; waiting=true;
     const id=++ticket, ready=await assets;
