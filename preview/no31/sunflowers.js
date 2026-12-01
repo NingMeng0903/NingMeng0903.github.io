@@ -14,10 +14,10 @@ export function loadHeads() {
 }
 
 // Positions are local to the garden at the right edge of the viewport.
-const tallFlower={x:.68, height:.51, lean:25, head:179, face:3, delay:.04, grow:2.43, depth:1, turn:.08, lift:{2:2.90,1:6.98}};
+const tallFlower={x:.745, height:.51, lean:10, head:179, face:3, delay:.04, grow:2.43, depth:1, turn:.08, lift:{2:2.90,1:6.98}};
 const planting = [
-  {x:.36, height:.32, lean:-33, head:127, face:2, delay:.54, grow:2.21, depth:.68, turn:-.16, lift:{2:3.22}},
-  {x:.854, height:.23, lean:-22, head:107, face:1, delay:1.06, grow:2.62, depth:.56, turn:.17, lift:{1:5.29}},
+  {x:.46, height:.32, lean:-22, head:127, face:2, delay:.54, grow:2.21, depth:.68, turn:-.16, lift:{2:3.22}},
+  {x:.897, height:.205, lean:-13, head:103, face:1, delay:1.06, grow:2.62, depth:.56, turn:.17, lift:{1:5.29}},
   tallFlower
 ];
 const nodes = [.22,.40,.56,.72];
@@ -126,16 +126,18 @@ function point(stem,t) {
   return {x:inv*inv*stem.x+2*inv*t*stem.cx+t*t*stem.tipX,
           y:inv*inv*stem.y+2*inv*t*stem.cy+t*t*stem.tipY};
 }
-function stemFor(plant,age,view,fit,air) {
-  const k=view.k*fit, d=plant.depth, u=age/plant.grow;
+function stemFor(plant,age,view,plot,air) {
+  const k=view.k*plot.scale, d=plant.depth, u=age/plant.grow;
   // Briefly hold at the first pair of leaves, shoot up, then straighten.
   const g=.22*smooth(u/.28)+.61*smooth((u-.24)/.46)+.17*smooth((u-.65)/.35);
   const spring=recoil(age-plant.grow*.73,7.4,2.15);
   const bend=(6+20*d*d)*air.bend+(7+5*d)*spring;
-  const x=plant.x*view.w, y=view.h+15*k;
-  const tipX=x+(plant.lean+bend)*k;
-  const tipY=view.h*(1-plant.height*fit)+(air.lift*(8+8*d)+3*air.bend**2)*k;
-  return {x,y,cx:x+(-plant.lean*.37+bend*.14)*k,cy:y+(tipY-y)*.53,tipX,tipY,g};
+  const x=plot.root, y=view.h+15*k;
+  const rest=x+plot.lean*k, room=Math.max(1,view.w-rest-.57*plant.head*k);
+  const swing=bend<=0 ? bend*k : room*Math.tanh(bend*k/room);
+  const tipX=rest+swing;
+  const tipY=view.h-plot.height+(air.lift*(8+8*d)+3*air.bend**2)*k;
+  return {x,y,cx:x-plot.lean*.37*k+swing*.14,cy:y+(tipY-y)*.53,tipX,tipY,g};
 }
 function drawStem(c,stem,g,plant,k) {
   const end=point(stem,g);
@@ -254,19 +256,37 @@ function measureGarden(canvas) {
   }
   const portrait=document.querySelector(".portrait-lens");
   if (portrait) ink.push(portrait.getBoundingClientRect());
-  const fits=planting.map(plant=>{
-    const x=left+plant.x*w+plant.lean*k;
+  const plots=planting.map(plant=>{
+    const root=plant.x*w, x=left+root+plant.lean*k;
     const reach=(plant.head*.56+27)*k;
-    let floor=0;
-    for (const r of ink) {
-      if (r.left<x+reach && r.right>x-reach) floor=Math.max(floor,r.bottom-top);
+    const nearby=ink.filter(r=>r.left<x+reach && r.right>x-reach);
+    const height=plant.height*h, size=plant.head*k;
+    // A slender stem can pass beside the biography and bloom above it.
+    // Only use this opening when the crown also clears the portrait and text.
+    if (plant===tallFlower && k>0) {
+      let tip=h-height;
+      for (const r of nearby) {
+        if (r.bottom-top>tip-.76*size) tip=Math.min(tip,r.top-top-.42*size-10*k);
+      }
+      const inkRight=nearby.reduce((right,r)=>Math.max(right,r.right-left),0);
+      if (tip>=h*.27 && w-inkRight>20*k && nearby.every(r=>r.bottom-top<tip-.76*size || r.top-top>tip+.40*size)) {
+        const outerRoot=clamp(inkRight+38*k,root,w-10*k);
+        const crownX=Math.min(w-.57*size-5*k,Math.max(x-left,inkRight+10*k));
+        return {root:outerRoot,lean:(crownX-outerRoot)/k,scale:1,height:h-tip};
+      }
     }
-    const naturalHeight=plant.height*h+(plant.head*.78+17)*k;
-    const room=(h-floor-10*k)*(.68+.32*plant.height/.51);
-    return clamp(room/naturalHeight,.38,1);
+    const floor=nearby.reduce((bottom,r)=>Math.max(bottom,r.bottom-top),0);
+    const room=Math.max(0,h-floor-12*k);
+    const scale=clamp(room/(1.85*size),.38,1);
+    return {root,lean:plant.lean,scale,height:clamp(room-.78*size*scale-10*k,h*.06,height)};
   });
-  const sizeLimit=1.12*fits[planting.indexOf(tallFlower)];
-  return {w,h,k,fits:fits.map(fit=>Math.min(fit,sizeLimit))};
+  const tall=plots[planting.indexOf(tallFlower)];
+  planting.forEach((plant,i)=>{
+    if (plant===tallFlower) return;
+    plots[i].scale=Math.min(plots[i].scale,1.12*tall.scale);
+    plots[i].height=Math.min(plots[i].height,tall.height*plant.height/tallFlower.height*1.1);
+  });
+  return {w,h,k,plots};
 }
 
 export function playGarden(canvas,heads,reduced,readPointer,done) {
@@ -305,7 +325,7 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
       const age=t-plant.delay;
       if (age<=0) continue;
       const air=reduced ? calm : motionAt(plant,age,wind,leafWind);
-      const fit=view.fits[i], scale=k*fit, stem=stemFor(plant,age,view,fit,air);
+      const plot=view.plots[i], scale=k*plot.scale, stem=stemFor(plant,age,view,plot,air);
       const leave=reduced ? 0 : smooth((t-8.95-.73*plant.depth)/1.14);
       c.save(); c.globalAlpha=1-leave; c.translate(0,leave*leave*42*scale);
       drawStem(c,stem,stem.g,plant,scale);
@@ -317,10 +337,10 @@ export function playGarden(canvas,heads,reduced,readPointer,done) {
           drawLeaf(c,leafAt(plant,i,j,age,stem,scale,air,release),brush);
         } else if (!flights[i].has(j)) {
           const liftAir=motionAt(plant,release,wind,leafWind);
-          const previous=stemFor(plant,release,view,fit,liftAir);
+          const previous=stemFor(plant,release,view,plot,liftAir);
           flights[i].set(j,{leaf:leafAt(plant,i,j,release,previous,scale,liftAir,release),
             brush,w,h,k,wind:{...leafWind},birth:plant.delay+release,
-            duration:1.95+.19*((i+j)%4),rise:(.23+.028*((i+2*j)%5))*fit,
+            duration:1.95+.19*((i+j)%4),rise:(.23+.028*((i+2*j)%5))*Math.min(1,plot.height/(h*plant.height)),
             phase:1.28*i+.86*j,inward:plant.x<.75 ? 1 : -1});
         }
       }
