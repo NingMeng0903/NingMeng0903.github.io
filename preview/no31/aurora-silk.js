@@ -200,7 +200,9 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
       const edge=.56+roll.inclination*(.5-u)-.069*scroll
         +roll.bend*Math.sin(3.2*u+.095*t+1.15*scroll+.35+roll.front)
         +.026*current+mouseY*.023-lift*(.047+.012*speed);
-      const rear=.52-.25*back-.044*scroll+.065*Math.sin(3.35*back-.075*rearT+.68*scroll+1.89+roll.rear)
+      // Opposing slopes let the narrow sheet pass behind the main flow. Its
+      // slower phase moves the crossing while both curves remain smooth.
+      const rear=.36+.24*back-.044*scroll+.055*Math.sin(3.35*back-.075*rearT+.68*scroll+1.89+roll.rear)
         +.017*layers(back*1.65,-.037*rearT,85)+mouseY*.007;
       const far=.51-.14*u+.072*Math.sin(2.85*u+.047*rearT+1.3);
       let exposure=0, swelling=0;
@@ -233,7 +235,7 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         const front=Math.max(0,local*(body - lip*(.20+.55*concentration)));
         const rearBody=bell(z+.006,z<-.006?rearFalloff:rearFoot);
         const rearLip=bell(z+.002,rearHighlight);
-        const behind=Math.max(0,rearBody-.62*rearLip)*rearPower*(1-.25*face);
+        const behind=Math.max(0,rearBody-.62*rearLip)*rearPower*(1-.55*face);
         const ambient=bell(v-far,256/.18)*(.17+.07*swell)*(1-.24*face);
         const sparks=Math.min(1.3,shine[y]);
         const vein=Math.min(.70,ink[y]);
