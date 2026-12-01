@@ -1,4 +1,4 @@
-import {createAurora} from "./aurora-silk.js?v=2";
+import {createAurora} from "./aurora-silk.js?v=3";
 import {createProfileScene} from "./profile-motion.js?v=6";
 import {connectSectionTravel} from "./section-travel.js?v=1";
 

@@ -55,7 +55,7 @@ function lightField(seed) {
         group, parent, root, length, depth, rejoin, exposure,
         offset: range(0, 40), belly: range(.29, .67), radius: mothership ? range(.013,.024) : range(.006,.014),
         glint: range(.29, .76), hair: range(.9, 2.4),
-        pearl, tint: pearl ? '255,255,251' : j === 2 ? '140,133,167' : '103,149,154'
+        pearl, tint: pearl ? '255,255,251' : j === 2 ? '201,204,226' : '184,213,215'
       });
       return branches.length - 1;
     }
@@ -247,9 +247,17 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         const sparks=Math.min(1.3,shine[y]);
         const vein=Math.min(1.32,ink[y]);
         const dither=(((x&1)*2+(y&1))^((x>>1^y>>1)&1))*.21-.315;
-        data[i]  =255-r*front-(33-6*violet)*behind-22*ambient-(42-14*violet)*vein+39*sparks+dither;
-        data[i+1]=255-g*front-(14+10*violet)*behind-12*ambient-(16+13*violet)*vein+32*sparks+dither;
-        data[i+2]=255-b*front-(7+3*violet)*behind-11*ambient-(17-8*violet)*vein+19*sparks+dither;
+        const red = r*front+(33-6*violet)*behind+22*ambient+(42-14*violet)*vein-39*sparks;
+        const green = g*front+(14+10*violet)*behind+12*ambient+(16+13*violet)*vein-32*sparks;
+        const blueInk = b*front+(7+3*violet)*behind+11*ambient+(17-8*violet)*vein-19*sparks;
+        // A soft shoulder compresses only the deepest overlapping folds so the
+        // quietest text and links can pass over any randomly generated caustic.
+        const density=.2126*red+.7152*green+.0722*blueInk;
+        const excess=Math.max(0,density-32);
+        const gain=excess ? (32+15*excess/(15+excess))/density : 1;
+        data[i]=255-red*gain+dither;
+        data[i+1]=255-green*gain+dither;
+        data[i+2]=255-blueInk*gain+dither;
       }
     }
     softContext.putImageData(image,0,0);
