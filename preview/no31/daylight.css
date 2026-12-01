@@ -45,12 +45,12 @@ img { display: block; max-width: 100%; }
 .header nav a { padding-block: .55rem; color: #46474c; font-size: .875rem; line-height: 1.2; letter-spacing: -.012em; }
 .header nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: #767b82; text-underline-offset: .38em; text-decoration-thickness: 1px; }
 .header[data-scrolled] nav[data-mark] a[aria-current] { text-decoration: none; }
-.intro-track { position: relative; }
+.intro-track { position: relative; overflow-anchor: none; }
 .intro-track[data-stage]::after { content: ""; display: block; height: var(--intro-run); }
 .intro-track[data-stage] .introduction { position: sticky; top: var(--header-height); }
 .introduction { display: grid; grid-template-columns: 1.28fr 1fr; align-items: center; gap: clamp(2.5rem,7vw,6.75rem); padding-block: clamp(3rem,7vh,5.5rem) clamp(4.1rem,8.8vh,6.5rem); }
 .intro-piece { --pose-x: 0px; --pose-y: 0px; --growth: 0; transform-origin: 0 0; }
-.intro-track[data-stage] .intro-piece { transform: translate3d(calc(var(--pose-x) * var(--open)),calc(var(--pose-y) * var(--open)),0) scale(calc(1 + var(--growth) * var(--open))); }
+.intro-track[data-stage] .intro-piece { transform: translate(calc(var(--pose-x) * var(--open)),calc(var(--pose-y) * var(--open))) scale(calc(1 + var(--growth) * var(--open))); }
 .identity h1 { width: max-content; max-width: 100%; color: #2b3036; font-size: clamp(4.7rem,7.25vw,6.65rem); font-weight: 585; line-height: 1.03; letter-spacing: -.069em; white-space: nowrap; }
 .identity h1 [lang] { font: 400 .225em/1 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; letter-spacing: .07em; color: #59616a; margin-inline-start: .13em; vertical-align: .11em; white-space: nowrap; }
 .focus { margin-top: 1.05rem; color: var(--muted); font-size: clamp(1.1rem,1.53vw,1.32rem); line-height: 1.48; letter-spacing: -.022em; max-width: 28rem; }
@@ -80,13 +80,13 @@ main h2 { color: var(--heading); font-size: clamp(2.1rem,3.15vw,2.9rem); font-we
 .honors .record li { grid-template-columns: minmax(3rem,.28fr) minmax(0,1.86fr); }
 .footer { padding-block: .15rem max(5.5rem,calc(4rem + env(safe-area-inset-bottom))); display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; color: var(--muted); font-size: .87rem; }
 .reading-stop { position: absolute; top: calc(var(--intro-run,0px) + 1.4rem); height: 1px; width: 1px; pointer-events: none; }
-.intro-cue { position: absolute; left: 50%; top: var(--cue-top); transform: translateX(-50%); display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 44px; padding: 0 .5rem; font-size: .8rem; letter-spacing: .01em; color: #505960; }
+.intro-cue { position: fixed; z-index: 1; left: 50%; bottom: max(1rem,env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 44px; padding: 0 .5rem; font-size: .8rem; letter-spacing: .01em; color: #505960; }
 .intro-cue i { width: 6px; height: 11px; position: relative; border-left: 1px solid currentColor; }
 .intro-cue i::after { content: ""; position: absolute; left: -3px; bottom: 1px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .intro-cue:hover { color: #1e4055; text-decoration: none; }
 :root[data-profile-motion] :is([data-reveal],.record li) { opacity: var(--ink-opacity,1); transform: translate3d(0,var(--ink-rise,0px),0); }
 :root[data-profile-motion] :is([data-reveal],.record li):focus-within { opacity: 1; }
-:root[data-profile-measuring] :is(.intro-piece,[data-reveal],.record li) { transform: none !important; animation: none !important; }
+:root[data-profile-measuring] :is(.intro-piece,[data-reveal],.record li) { transform: none !important; translate: none !important; }
 .intro-track[data-arrival] :is(h1,.focus,.portrait-lens,.bio-copy,.social) { animation: intro-ink .68s cubic-bezier(.2,.72,.2,1) backwards; }
 .intro-track[data-arrival] .portrait-lens { animation-delay: .04s; }
 .intro-track[data-arrival] .focus { animation-delay: .08s; }

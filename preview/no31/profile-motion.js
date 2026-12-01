@@ -92,7 +92,6 @@ export function createProfileScene(reduced) {
     run=enhanced ? Math.ceil(Math.max(clamp(available*.76,265,790),available-stage.offsetHeight+58)) : 0;
     simpleGate=Math.max(72,Math.min(available*.37,stage.offsetHeight*.58));
     track.style.setProperty("--intro-run",run+"px");
-    track.style.setProperty("--cue-top",Math.max(0,available-60)+"px");
     track.toggleAttribute("data-stage",enhanced);
     root.toggleAttribute("data-profile-motion",!reduced.matches);
     for (const record of reveals) {
@@ -103,9 +102,7 @@ export function createProfileScene(reduced) {
     previousPhase=NaN;
     if (first && enhanced && window.scrollY<=1 && (!location.hash || location.hash==="#top" || location.hash==="#about-me")) {
       track.setAttribute("data-arrival","");
-      stage.addEventListener("animationend",event=>{
-        if (event.target===social) track.removeAttribute("data-arrival");
-      });
+      social.addEventListener("animationend",()=>track.removeAttribute("data-arrival"),{once:true});
     }
     first=false;
   }

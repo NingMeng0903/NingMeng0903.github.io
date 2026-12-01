@@ -135,7 +135,8 @@ function attachCar() {
   window.visualViewport?.addEventListener("scroll",resize);
   function updateAvailability() {
     const show=document.documentElement.hasAttribute("data-profile-reading");
-    if (show===!car.hidden) return;
+    const visible=!car.hidden;
+    if (show===visible) return;
     if (!show) { stop(); if (document.activeElement===car) car.blur(); }
     car.hidden=!show;
     if (show) { render(angle); resize(); }
