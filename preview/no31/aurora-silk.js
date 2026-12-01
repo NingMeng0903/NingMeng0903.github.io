@@ -200,8 +200,8 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
       const edge=.56+roll.inclination*(.5-u)-.069*scroll
         +roll.bend*Math.sin(3.2*u+.095*t+1.15*scroll+.35+roll.front)
         +.026*current+mouseY*.023-lift*(.047+.012*speed);
-      const rear=.63-.25*back-.044*scroll+.070*Math.sin(3.35*back-.075*rearT+.68*scroll+1.89+roll.rear)
-        +.025*layers(back*1.65,-.037*rearT,85)+mouseY*.007;
+      const rear=.52-.25*back-.044*scroll+.065*Math.sin(3.35*back-.075*rearT+.68*scroll+1.89+roll.rear)
+        +.017*layers(back*1.65,-.037*rearT,85)+mouseY*.007;
       const far=.51-.14*u+.072*Math.sin(2.85*u+.047*rearT+1.3);
       let exposure=0, swelling=0;
       for (const g of groups) {
@@ -214,9 +214,11 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
       const cut=256/(.032+.017*(.5+.5*foldShade));
       const tail=256/wide, edgeScale=256/(.013+.012*concentration);
       const inner=256/(.023+.014*concentration), glass=256/(.026+.015*concentration);
-      const rearWidth=.091+.015*layers(back*1.7,.037*rearT,435);
-      const rearFalloff=256/rearWidth, rearFoot=256/.034;
-      const rearPower=(.20+.33*ease((layers(2.1*back,-.055*rearT,381)+.44)/.96))*(1-.15*scroll);
+      const rearWidth=.038+.008*layers(back*1.7,.037*rearT,435);
+      const rearFalloff=256/rearWidth, rearFoot=256/.020;
+      const rearHighlight=256/(.0055+.0015*concentration);
+      const rearFade=.46+.54*bell(back-(.48+.06*noise(.036*rearT,115)),256/.36);
+      const rearPower=(.34+.34*ease((layers(2.1*back,-.055*rearT,381)+.44)/.96))*rearFade*(1-.12*scroll);
       const violet=ease((u-.43+roll.color)/.41+.11*layers(u*1.5,.038*t,20));
       const blue=bell(u-(.54+.05*noise(.038*t,35)),256/.24);
       const r=57-21*violet+3*blue,g=13+31*violet+7*blue,b=26-17*violet-9*blue;
@@ -229,14 +231,16 @@ export function createAurora(canvas, context, seed = Math.random() * 4294967296)
         const bank=bell(a+wide*.042,glass);
         const body=.72*face+.17*bell(a+wide*.25,256/.16)+.07*inside+.07*bank;
         const front=Math.max(0,local*(body - lip*(.20+.55*concentration)));
-        const behind=bell(z+.014,z<-.014?rearFalloff:rearFoot)*rearPower*(1-.51*face);
+        const rearBody=bell(z+.006,z<-.006?rearFalloff:rearFoot);
+        const rearLip=bell(z+.002,rearHighlight);
+        const behind=Math.max(0,rearBody-.62*rearLip)*rearPower*(1-.25*face);
         const ambient=bell(v-far,256/.18)*(.17+.07*swell)*(1-.24*face);
         const sparks=Math.min(1.3,shine[y]);
         const vein=Math.min(.70,ink[y]);
         const dither=(((x&1)*2+(y&1))^((x>>1^y>>1)&1))*.21-.315;
-        const red = r*front+(33-6*violet)*behind+22*ambient+(42-14*violet)*vein-39*sparks;
-        const green = g*front+(14+10*violet)*behind+12*ambient+(16+13*violet)*vein-32*sparks;
-        const blueInk = b*front+(7+3*violet)*behind+11*ambient+(17-8*violet)*vein-19*sparks;
+        const red = r*front+(44-10*violet)*behind+22*ambient+(42-14*violet)*vein-39*sparks;
+        const green = g*front+(14+17*violet)*behind+12*ambient+(16+13*violet)*vein-32*sparks;
+        const blueInk = b*front+(14-6*violet)*behind+11*ambient+(17-8*violet)*vein-19*sparks;
         // A soft shoulder compresses only the deepest overlapping folds so the
         // quietest text and links can pass over any randomly generated caustic.
         const density=.2126*red+.7152*green+.0722*blueInk;
