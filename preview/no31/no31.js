@@ -1,135 +1,137 @@
-(() => {
-  "use strict";
-  const car = document.getElementById("pet-car");
-  if (!car || !window.PointerEvent) return;
-  const keys = new Set();
-  const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
-  const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
-  // The sprite order follows the screen compass, starting east.
-  const step = 1 / Math.SQRT2;
-  const directions = [[1,0],[step,step],[0,1],[-step,step],[-1,0],[-step,-step],[0,-1],[step,-step]];
-  let x = 0, y = 0, face = 4, half = 0, parked = true;
-  let left = 0, right = 0, top = 0, bottom = 0;
-  let pointerId = null, targetX = 0, targetY = 0, grabX = 0, grabY = 0;
-  let frame = 0, last = null;
+import {createCarRenderer} from "./no31-model.js";
 
-  function paint() {
-    car.style.transform = "translate3d(" + (x-half).toFixed(2) + "px," + (y-half).toFixed(2) + "px,0)";
-    car.style.setProperty("--face", (face / 7 * 100) + "%");
+const car = document.getElementById("pet-car");
+const render = createCarRenderer(car.querySelector("canvas"));
+if (render && window.PointerEvent) attachCar();
+
+function attachCar() {
+  const clamp = (n, low, high) => Math.max(low, Math.min(high,n));
+  const parkingAngle = Math.PI*.86;
+  const arrows = new Set(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"]);
+  const keys = new Set();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let x=0, y=0, half=0, left=0, right=0, top=0, bottom=0;
+  let angle=parkingAngle, goal=parkingAngle, parked=true;
+  let pointer=null, grabX=0, grabY=0, sampleX=0, sampleY=0;
+  let hoverBlocked=false, frame=0, previous=0;
+
+  function position() {
+    car.style.transform = "translate3d("+(x-half).toFixed(2)+"px,"+(y-half).toFixed(2)+"px,0)";
   }
-  function resize() {
-    half = car.offsetWidth / 2;
-    const view = window.visualViewport;
-    const originX = view?.offsetLeft || 0;
-    const originY = view?.offsetTop || 0;
-    const margin = getComputedStyle(car);
-    const safe = side => parseFloat(margin.getPropertyValue("--safe-" + side)) || 0;
-    left = originX + half + safe("left");
-    right = Math.max(left, originX + (view?.width || document.documentElement.clientWidth) - half - safe("right"));
-    top = originY + half + safe("top");
-    bottom = Math.max(top, originY + (view?.height || window.innerHeight) - half - safe("bottom"));
-    if (parked) {
-      x = Math.max(left, right - 14);
-      y = bottom;
-    } else {
-      x = clamp(x, left, right);
-      y = clamp(y, top, bottom);
+  function moveTo(nextX,nextY) {
+    nextX=clamp(nextX,left,right);
+    nextY=clamp(nextY,top,bottom);
+    if (x===nextX && y===nextY) return;
+    x=nextX; y=nextY; parked=false;
+    position();
+    const dx=x-sampleX, dy=y-sampleY;
+    if (Math.hypot(dx,dy)>=1.8) {
+      goal=Math.atan2(dy,dx);
+      sampleX=x; sampleY=y;
     }
-    targetX = clamp(targetX, left, right);
-    targetY = clamp(targetY, top, bottom);
-    paint();
+    car.setAttribute("data-moving","");
+    schedule();
   }
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!frame) frame=requestAnimationFrame(tick);
   }
-  function idle() {
-    car.removeAttribute("data-driving");
-    last = null;
+  function tick(now) {
+    frame=0;
+    const dt=previous ? Math.min(.05,(now-previous)/1000) : 1/60;
+    previous=now;
+    const dx=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
+    const dy=Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp"));
+    if (dx || dy) {
+      const stride=dt*240/Math.hypot(dx,dy);
+      moveTo(x+dx*stride,y+dy*stride);
+    }
+    // Interpolate only yaw. The car stays under the grab point, even during a fast release.
+    const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
+    const step=reduced.matches || Math.abs(delta)<.003 ? delta :
+      clamp(delta*(1-Math.exp(-dt*19)), -dt*11, dt*11);
+    if (Math.abs(step)>.000001) { angle+=step; render(angle); }
+    if (Math.abs(delta-step)>.000001 || dx || dy) schedule();
+    else if (!frame) {
+      previous=0;
+      car.removeAttribute("data-moving");
+    }
   }
-  function tick(timestamp) {
-    frame = 0;
-    const dt = Math.min(.045, last === null ? 1/60 : Math.max(0, (timestamp-last)/1000));
-    last = timestamp;
-    const dragging = pointerId !== null;
-    const dx = dragging ? targetX-x : Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
-    const dy = dragging ? targetY-y : Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
-    const distance = Math.hypot(dx,dy);
-    if (distance < (dragging ? .85 : .1)) { idle(); return; }
-    face = (Math.round(Math.atan2(dy,dx) / (Math.PI/4)) + 8) % 8;
-    const [vx,vy] = directions[face];
-    const speed = dragging ? Math.min(680,110 + 6*distance) : 245;
-    const advance = dragging ? Math.min(distance,speed*dt) : speed*dt;
-    x = clamp(x + advance*vx, left, right);
-    y = clamp(y + advance*vy, top, bottom);
-    parked = false;
-    car.setAttribute("data-driving","");
-    paint();
-    schedule();
+  function resize() {
+    half=car.offsetWidth/2;
+    const v=window.visualViewport, style=getComputedStyle(car);
+    const safe=side=>parseFloat(style.getPropertyValue("--safe-"+side))||0;
+    const ox=v?.offsetLeft||0, oy=v?.offsetTop||0;
+    left=ox+half+safe("left"); top=oy+half+safe("top");
+    right=Math.max(left,ox+(v?.width||document.documentElement.clientWidth)-half-safe("right"));
+    bottom=Math.max(top,oy+(v?.height||window.innerHeight)-half-safe("bottom"));
+    x=parked ? Math.max(left,right-14) : clamp(x,left,right);
+    y=parked ? bottom : clamp(y,top,bottom);
+    sampleX=x; sampleY=y; position();
   }
-  function stop() {
-    const heldPointer = pointerId;
-    pointerId = null;
-    keys.clear();
-    if (heldPointer !== null && car.hasPointerCapture(heldPointer)) car.releasePointerCapture(heldPointer);
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    idle();
+  function hideHover() { car.removeAttribute("data-hover"); }
+  function hovered(event) {
+    if (event.pointerType==="mouse" && !event.buttons && pointer===null && !hoverBlocked && !keys.size)
+      car.setAttribute("data-hover","");
   }
-  function aim(event) {
-    targetX = clamp(event.clientX-grabX, left, right);
-    targetY = clamp(event.clientY-grabY, top, bottom);
-  }
+  car.addEventListener("pointerenter", hovered);
+  car.addEventListener("pointerleave", () => { hideHover(); if (pointer===null) hoverBlocked=false; });
   car.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || pointerId !== null) return;
-    stop();
-    pointerId = event.pointerId;
-    grabX = event.clientX-x;
-    grabY = event.clientY-y;
-    targetX = x; targetY = y;
-    car.setPointerCapture(pointerId);
-    car.focus({preventScroll:true});
-    event.preventDefault();
+    if (!event.isPrimary || event.button!==0 || pointer!==null) return;
+    hideHover(); hoverBlocked=true; keys.clear();
+    car.setAttribute("data-held",""); car.setAttribute("data-pointer","");
+    pointer=event.pointerId; grabX=event.clientX-x; grabY=event.clientY-y;
+    sampleX=x; sampleY=y;
+    car.setPointerCapture(pointer);
+    car.focus({preventScroll:true}); event.preventDefault();
   });
   car.addEventListener("pointermove", event => {
-    if (pointerId !== event.pointerId) return;
-    aim(event);
+    if (pointer===event.pointerId) moveTo(event.clientX-grabX,event.clientY-grabY);
+    else hovered(event);
+  });
+  function clearPointer() {
+    const id=pointer;
+    pointer=null;
+    car.removeAttribute("data-held");
+    if (id!==null && car.hasPointerCapture(id)) car.releasePointerCapture(id);
+  }
+  function end(event) {
+    if (event.pointerId!==pointer) return;
+    if (event.type==="pointerup") moveTo(event.clientX-grabX,event.clientY-grabY);
+    clearPointer();
+    // Pointer capture changes the target of leave events. Also handle a release beyond the viewport.
+    const r=car.getBoundingClientRect();
+    if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) hoverBlocked=false;
+  }
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) car.addEventListener(type,end);
+  function stop() {
+    clearPointer(); keys.clear(); hideHover(); hoverBlocked=false;
+    if (frame) cancelAnimationFrame(frame);
+    frame=0; previous=0; goal=angle;
+    car.removeAttribute("data-moving");
+  }
+  car.addEventListener("keydown",event=>{
+    if (pointer!==null) return;
+    car.removeAttribute("data-pointer");
+    hideHover();
+    if (event.key==="Home") {
+      event.preventDefault(); stop(); parked=true;
+      angle=goal=parkingAngle; render(angle); resize(); return;
+    }
+    if (!arrows.has(event.key)) return;
+    event.preventDefault(); keys.add(event.key);
     schedule();
   });
-  function release(event) {
-    if (pointerId !== event.pointerId) return;
-    // Browsers can coalesce a quick drag into one event before the first frame.
-    // Finish at the release point, carrying the last visible heading into the parked pose.
-    if (event.type === "pointerup") {
-      aim(event);
-      const dx = targetX-x, dy = targetY-y;
-      if (Math.hypot(dx,dy) > .85) {
-        face = (Math.round(Math.atan2(dy,dx)/(Math.PI/4)) + 8) % 8;
-        x = targetX; y = targetY; parked = false;
-        paint();
-      }
-    }
-    stop();
-  }
-  ["pointerup","pointercancel","lostpointercapture"].forEach(type => car.addEventListener(type,release));
-  car.addEventListener("keydown", event => {
-    if (event.key === "Home") {
-      event.preventDefault(); stop(); parked = true; face = 4; resize(); return;
-    }
-    if (!arrows.has(event.key) || pointerId !== null) return;
-    event.preventDefault(); keys.add(event.key); schedule();
-  });
-  car.addEventListener("keyup", event => {
+  car.addEventListener("keyup",event=>{
     if (!arrows.has(event.key)) return;
     event.preventDefault(); keys.delete(event.key);
-    if (!keys.size && pointerId === null) stop();
   });
-  car.addEventListener("blur", stop);
-  window.addEventListener("blur", stop);
-  window.addEventListener("pagehide", stop);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
-  window.addEventListener("resize", resize);
-  window.visualViewport?.addEventListener("resize", resize);
-  window.visualViewport?.addEventListener("scroll", resize);
-  car.hidden = false;
-  resize();
-})();
+  car.addEventListener("blur",()=>{ stop(); car.removeAttribute("data-pointer"); });
+  window.addEventListener("blur",stop);
+  window.addEventListener("pagehide",stop);
+  document.addEventListener("visibilitychange",()=>{ if (document.hidden) stop(); });
+  window.addEventListener("resize",resize);
+  window.visualViewport?.addEventListener("resize",resize);
+  window.visualViewport?.addEventListener("scroll",resize);
+  car.hidden=false;
+  render(angle); resize();
+}

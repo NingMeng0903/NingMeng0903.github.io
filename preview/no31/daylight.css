@@ -27,15 +27,8 @@ img { display: block; max-width: 100%; }
 .sr-only, .skip:not(:focus) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { position: fixed; z-index: 10; top: .5rem; left: 1rem; padding: .4rem .8rem; background: #fff; }
 .measure { width: min(1040px, calc(100% - 8rem)); margin-inline: auto; }
-/* One sky lives behind the entire document. Its soft edge never ends at a section. */
-.sky, .sky-orbit, .aurora { pointer-events: none; }
-.sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; background: #fff; }
-.sky-orbit { position: absolute; inset: -7% -5%; transform: translate3d(var(--sky-x, 0px), var(--sky-y, 0px), 0); transition: transform 850ms cubic-bezier(.19,.76,.21,1); }
-.aurora { position: absolute; inset: 0; background: url("daylight.webp") center 47% / 100% 100% no-repeat; opacity: var(--sky-ink, .83); animation: daylight-drift 26s ease-in-out infinite alternate; transform-origin: 57% 48%; }
-@keyframes daylight-drift {
-  from { transform: translate3d(-.45%,.7%,0) scale(1.018) rotate(-.42deg); }
-  to   { transform: translate3d(.65%,-.75%,0) scale(1.045,1.012) rotate(.5deg); }
-}
+.sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 7% 61%, #e1f3ee, transparent 50%), radial-gradient(ellipse at 88% 36%, #ebe6f7, transparent 48%), #fff; }
+.aurora { display: block; width: 100%; height: 100%; }
 .header { position: sticky; inset-block-start: 0; z-index: 3; }
 .header[data-scrolled] { background: rgba(255,255,255,.89); }
 @supports (backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px)) {
@@ -49,11 +42,9 @@ img { display: block; max-width: 100%; }
 .introduction { display: grid; grid-template-columns: 1.28fr 1fr; align-items: center; gap: clamp(2.5rem,7vw,6.75rem); padding-block: clamp(3rem,7vh,5.5rem) clamp(4.1rem,8.8vh,6.5rem); }
 .identity h1 { font-size: clamp(4.7rem,7.25vw,6.65rem); font-weight: 595; line-height: 1.03; letter-spacing: -.066em; }
 .identity h1 [lang] { font: 400 .24em/1 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; letter-spacing: .04em; color: #54565e; margin-inline-start: .12em; vertical-align: .1em; white-space: nowrap; }
-.discipline { margin-top: 1.15rem; font-size: clamp(1.8rem,2.63vw,2.65rem); line-height: 1.16; font-weight: 525; letter-spacing: -.048em; }
-.discipline span { white-space: nowrap; }
-.focus { margin-top: .95rem; color: var(--muted); font-size: 1.075rem; line-height: 1.56; letter-spacing: -.014em; max-width: 27rem; }
+.focus { margin-top: 1.05rem; color: var(--muted); font-size: clamp(1.1rem,1.53vw,1.32rem); line-height: 1.48; letter-spacing: -.022em; max-width: 28rem; }
 .biography { max-width: 24.5rem; justify-self: end; }
-.portrait { width: 71px; height: 71px; object-fit: cover; object-position: 43% 38%; border-radius: 50%; margin-bottom: .86rem; }
+.portrait { width: 108px; height: 108px; object-fit: cover; object-position: 43% 38%; border-radius: 50%; margin-bottom: 1rem; }
 .biography p, .record p, .authors { font-size: 1.0625rem; line-height: 1.55; letter-spacing: -.016em; }
 .social, .paper-links { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1.25rem; row-gap: .1rem; font-size: .95rem; font-weight: 510; }
 .social { margin-top: .62rem; }
@@ -77,13 +68,29 @@ main h2 { font-size: clamp(2.1rem,3.15vw,2.9rem); font-weight: 585; line-height:
 .footer { padding-block: .15rem max(5.5rem,calc(4rem + env(safe-area-inset-bottom))); display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; color: var(--muted); font-size: .87rem; }
 .pet-car {
   --side: 86px;
+  --safe-left: env(safe-area-inset-left,0px); --safe-right: env(safe-area-inset-right,0px);
+  --safe-top: env(safe-area-inset-top,0px); --safe-bottom: env(safe-area-inset-bottom,0px);
   position: fixed; z-index: 5; top: 0; left: 0; width: var(--side); height: var(--side);
   background: transparent; border: 0; padding: 0; margin: 0; appearance: none; line-height: 0;
   touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
 }
-.pet-car[data-driving] { cursor: grabbing; }
-.pet-car:focus-visible { outline: 2px dashed #0071e3; outline-offset: -5px; border-radius: 50%; }
-.car-sprite { display: block; width: 100%; height: 100%; pointer-events: none; background: url("car-31.png") no-repeat; background-size: 800% 100%; background-position: var(--face,0%) 50%; image-rendering: pixelated; }
+.pet-car[data-held] { cursor: grabbing; }
+.pet-car:focus, .pet-car:focus-visible { outline: none; }
+.pet-car::before {
+  content: ""; position: absolute; inset: 19% 3% 15%; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(69,87,91,.31); background: rgba(252,254,254,.13);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.42);
+  opacity: 0; transform: scale(.93); transition: opacity .16s ease-out, transform .18s ease-out;
+}
+@media (any-hover: hover) {
+  .pet-car[data-hover]:not([data-held]):not([data-moving])::before { opacity: 1; transform: scale(1); }
+}
+.pet-car:is([data-held],[data-moving])::before { opacity: 0; transition: none; }
+.pet-car:focus-visible:not([data-pointer]):not([data-held]):not([data-moving])::after {
+  content: ""; position: absolute; bottom: 12%; left: 33%; right: 33%; height: 2px;
+  background: #34434b; box-shadow: 0 1px 0 #fff; border-radius: 2px;
+}
+.car-model { display: block; position: relative; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; filter: drop-shadow(0 1.5px 1px rgba(32,47,53,.16)); }
 @media (max-width: 800px) {
   .measure { width: calc(100% - 4rem); }
   .introduction { gap: 2.2rem; grid-template-columns: 1fr 1fr; }
@@ -101,10 +108,9 @@ main h2 { font-size: clamp(2.1rem,3.15vw,2.9rem); font-weight: 585; line-height:
   .introduction { grid-template-columns: 1fr; gap: 1.55rem; padding-block: 2.6rem 3.1rem; }
   .identity { position: relative; }
   .identity h1 { font-size: clamp(3.65rem,13vw,4.85rem); }
-  .discipline { margin-top: .72rem; font-size: clamp(1.77rem,6.3vw,2.2rem); }
-  .focus { margin-top: .65rem; max-width: 30rem; font-size: 1rem; }
+  .focus { margin-top: .7rem; max-width: 30rem; font-size: 1.085rem; }
   .biography { max-width: none; width: 100%; justify-self: stretch; }
-  .portrait { float: right; width: 60px; height: 60px; margin: 0 0 .55rem 1rem; }
+  .portrait { float: right; width: 84px; height: 84px; margin: 0 0 .65rem 1rem; }
   .biography p { line-height: 1.54; }
   .social { margin-top: .4rem; }
   .publications { padding-block: .3rem 3.9rem; }
@@ -123,8 +129,7 @@ main h2 { font-size: clamp(2.1rem,3.15vw,2.9rem); font-weight: 585; line-height:
   .header nav a { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky-orbit { transform: none !important; transition: none; }
-  .aurora { animation: none; opacity: .72; }
+  .pet-car::before { transition: none; }
 }
 @media print {
   :root { color: black; }
@@ -133,4 +138,3 @@ main h2 { font-size: clamp(2.1rem,3.15vw,2.9rem); font-weight: 585; line-height:
   .introduction, .publications, .history { padding-block: .9rem; }
   .paper, .record li { break-inside: avoid; }
 }
-.pet-car { --safe-left: env(safe-area-inset-left,0px); --safe-right: env(safe-area-inset-right,0px); --safe-top: env(safe-area-inset-top,0px); --safe-bottom: env(safe-area-inset-bottom,0px); }

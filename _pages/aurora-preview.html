@@ -18,11 +18,11 @@ sitemap: false
   <link rel="preload" as="font" type="font/woff2" href="inter-latin.woff2" crossorigin>
   <link rel="stylesheet" href="daylight.css?v={{ site.time | date: '%s' }}">
   <script defer src="daylight.js?v={{ site.time | date: '%s' }}"></script>
-  <script defer src="no31.js?v={{ site.time | date: '%s' }}"></script>
+  <script type="module" src="no31.js?v={{ site.time | date: '%s' }}"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="sky" aria-hidden="true"><div class="sky-orbit"><div class="aurora"></div></div></div>
+  <div class="sky" aria-hidden="true"><canvas class="aurora"></canvas></div>
   <header class="header">
     <div class="measure nav-line">
       <a class="wordmark" href="#top" aria-label="Pei Liu, back to top">{{ site.author.name | escape }}</a>
@@ -33,7 +33,6 @@ sitemap: false
     <section class="introduction" id="about-me" aria-labelledby="name">
       <div class="identity">
         <h1 id="name">{{ site.author.name | escape }} <span lang="zh-Hans">刘沛</span></h1>
-        <p class="discipline">Medical robotics <span>&amp;</span><br>autonomous interventions</p>
         <p class="focus">My research focuses on robotic perception, control, and manipulation.</p>
       </div>
       <div class="biography">
@@ -73,7 +72,7 @@ sitemap: false
     </section>
   </main>
   <footer class="measure footer"><span>© {{ site.time | date: '%Y' }} {{ site.author.name | escape }}</span><span>{{ site.author.location | escape }}</span><a href="mailto:{{ site.author.email | escape }}">Contact</a></footer>
-  <p class="sr-only" id="car-help">Drag to drive in eight directions. Release to park. With the car focused, use the arrow keys to drive and Home to return to the bottom edge.</p>
-  <button type="button" hidden id="pet-car" class="pet-car" aria-label="No. 31 Formula Student car" aria-describedby="car-help" title="Drag to drive · Release to park"><span class="car-sprite" aria-hidden="true"></span></button>
+  <p class="sr-only" id="car-help">Drag to steer. Release to park. With the car focused, use the arrow keys to drive and Home to return to the bottom edge.</p>
+  <button type="button" hidden id="pet-car" class="pet-car" aria-label="No. 31 Formula Student car" aria-describedby="car-help"><canvas class="car-model" width="104" height="104" aria-hidden="true"></canvas></button>
 </body>
 </html>
