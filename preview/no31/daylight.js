@@ -1,6 +1,6 @@
 import {createAurora} from "./aurora-silk.js?v=7";
 import {createProfileScene} from "./profile-motion.js?v=7";
-import {connectSectionTravel} from "./section-travel.js?v=1";
+import {connectSectionTravel} from "./section-travel.js?v=2";
 
 (() => {
   const header=document.querySelector(".header");

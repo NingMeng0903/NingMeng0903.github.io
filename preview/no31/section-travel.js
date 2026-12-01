@@ -42,8 +42,6 @@ export function connectSectionTravel(header, links, sections, reduced, refresh) 
     refresh();
   }
   links.forEach((a,i)=>a.addEventListener("click",e=>go(e,a,i)));
-  const home=header.querySelector(".wordmark");
-  home.addEventListener("click",e=>go(e,home,0));
   for (const type of ["wheel","touchstart","pointerdown","popstate","hashchange"]) {
     window.addEventListener(type,cancel,{passive:true});
   }
