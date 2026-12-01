@@ -2,7 +2,7 @@
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const ease = n => n*n*(3-2*n);
 
-export function createProfileScene(reduced, updateCar = () => {}) {
+export function createProfileScene(reduced) {
   const root = document.documentElement;
   const header = document.querySelector(".header");
   const track = document.getElementById("about-me");
@@ -163,7 +163,7 @@ export function createProfileScene(reduced, updateCar = () => {}) {
   const remaining=(p,from,to)=>1-ease(clamp((p-from)/(to-from),0,1));
   const phase=(key,value)=>track.style.setProperty(key,value.toFixed(6));
 
-  function paint(restore = false) {
+  function paint() {
     const title=phaseAt(titleLayer.y), figure=phaseAt(figureLayer.y), prose=phaseAt(proseLayer.y);
     if (title!==lastTitle) {
       phase("--open",remaining(title,0,1));
@@ -192,7 +192,6 @@ export function createProfileScene(reduced, updateCar = () => {}) {
       root.toggleAttribute("data-profile-reading",reading);
       document.dispatchEvent(new Event("profileviewchange"));
     }
-    updateCar(run ? fraction : clamp(offset/simpleGate,0,1),reading,restore);
     if (reduced.matches) return;
     for (const record of reveals) {
       const top=record.top-record.layer.y, height=viewHeight;
@@ -253,7 +252,7 @@ export function createProfileScene(reduced, updateCar = () => {}) {
         layer.y=clamp(layer.y,scroll-limit,scroll+limit);
       }
     }
-    paint(instant);
+    paint();
     schedule();
   }
   function point(x) {
