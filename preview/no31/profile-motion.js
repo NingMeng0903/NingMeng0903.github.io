@@ -17,11 +17,21 @@ export function createProfileScene(reduced) {
   const baseline = name.querySelector(".name-baseline");
   const latin = name.querySelector(".name-en");
   const meter = document.createElement("canvas").getContext("2d");
-  const reveals = Array.from(document.querySelectorAll("[data-reveal], .record li"), el => ({
-    el, type:el.dataset.reveal || "record", top:0, amount:NaN
-  }));
-  let run=0, start=0, simpleGate=0, previousPhase=NaN, reading=null, first=true;
-  let fraction=0;
+  // Each layer follows the real document offset. Bound the distance it can
+  // trail, so a fast swipe or an anchor jump still lands in the right section.
+  const titleLayer={y:0, rate:14, limit:88};
+  const proseLayer={y:0, rate:9, limit:112};
+  const figureLayer={y:0, rate:5.6, limit:142};
+  const layers=[titleLayer,proseLayer,figureLayer];
+  const reveals = Array.from(document.querySelectorAll("[data-reveal], .record li"), el => {
+    const type=el.dataset.reveal || "record";
+    const layer=type==="image" ? figureLayer : type==="heading" ? titleLayer : proseLayer;
+    return {el,type,layer,top:0,x:NaN,y:NaN,opacity:NaN};
+  });
+  let run=0, start=0, simpleGate=0, reading=null, first=true, needsSync=true;
+  let scrollTop=0, viewHeight=1, fraction=0, frame=0, last=0;
+  let aim=0, titlePan=0, figurePan=0, panScale=0, headingSlide=0;
+  let lastTitle=NaN, lastFigure=NaN, lastProse=NaN;
 
   function measure() {
     root.setAttribute("data-profile-measuring","");
@@ -130,15 +140,18 @@ export function createProfileScene(reduced) {
     }
     run=enhanced ? Math.ceil(Math.max(clamp(available*.76,265,790),available-stage.offsetHeight+58)) : 0;
     simpleGate=Math.max(72,Math.min(available*.37,stage.offsetHeight*.58));
+    panScale=enhanced && !phone ? Math.min(1,viewport/1150) : 0;
+    headingSlide=Math.min(36,viewport*.035);
     track.style.setProperty("--intro-run",run+"px");
     track.toggleAttribute("data-stage",enhanced);
     root.toggleAttribute("data-profile-motion",!reduced.matches);
     for (const record of reveals) {
       record.top=record.el.getBoundingClientRect().top+window.scrollY;
-      record.amount=NaN;
+      record.x=record.y=record.opacity=NaN;
     }
     root.removeAttribute("data-profile-measuring");
-    previousPhase=NaN;
+    lastTitle=lastFigure=lastProse=NaN;
+    needsSync=true;
     if (first && enhanced && window.scrollY<=1 && (!location.hash || location.hash==="#top" || location.hash==="#about-me")) {
       track.setAttribute("data-arrival","");
       social.addEventListener("animationend",()=>track.removeAttribute("data-arrival"),{once:true});
@@ -146,29 +159,34 @@ export function createProfileScene(reduced) {
     first=false;
   }
 
-  function update(scroll,height) {
-    const offset=scroll-start;
-    fraction=run ? clamp(offset/run,0,1) : 0;
-    if (previousPhase!==fraction) {
-      // All curves are functions of scroll, including the shallow arc. Reversing a wheel
-      // or touch gesture samples the same pose without a queued or one-way transition.
-      const remaining=(from,to)=>1-ease(clamp((fraction-from)/(to-from),0,1));
-      const phase=(key,value)=>track.style.setProperty(key,value.toFixed(6));
-      phase("--open",remaining(0,1));
-      phase("--bow",16*fraction*fraction*(1-fraction)*(1-fraction));
-      phase("--name-move",remaining(.035,.91));
-      phase("--name-size",remaining(.085,.96));
-      const faceMove=remaining(0,.88);
+  const phaseAt=y=>run ? clamp((y-start)/run,0,1) : 0;
+  const remaining=(p,from,to)=>1-ease(clamp((p-from)/(to-from),0,1));
+  const phase=(key,value)=>track.style.setProperty(key,value.toFixed(6));
+
+  function paint() {
+    const title=phaseAt(titleLayer.y), figure=phaseAt(figureLayer.y), prose=phaseAt(proseLayer.y);
+    if (title!==lastTitle) {
+      phase("--open",remaining(title,0,1));
+      phase("--bow",16*title*title*(1-title)*(1-title));
+      phase("--name-move",remaining(title,.035,.91));
+      phase("--name-size",remaining(title,.085,.96));
+      lastTitle=title;
+    }
+    if (figure!==lastFigure) {
+      const faceMove=remaining(figure,0,.88);
       phase("--face-move",faceMove);
       phase("--face-bow",4*faceMove*(1-faceMove));
-      phase("--focus-move",remaining(.085,.96));
-      phase("--copy-move",remaining(.10,.95));
-      phase("--copy-size",remaining(.12,.97));
-      phase("--links-move",remaining(.14,1));
-      previousPhase=fraction;
+      lastFigure=figure;
     }
-    if (offset>6) track.removeAttribute("data-arrival");
-    const inReading=run ? offset>=run-.5 : offset>=simpleGate;
+    if (prose!==lastProse) {
+      phase("--focus-move",remaining(prose,.085,.96));
+      phase("--copy-move",remaining(prose,.10,.95));
+      phase("--copy-size",remaining(prose,.12,.97));
+      phase("--links-move",remaining(prose,.14,1));
+      lastProse=prose;
+    }
+    const offset=scrollTop-start;
+    const inReading=run ? offset>=run-.5 && Math.min(title,figure,prose)>=.99 : offset>=simpleGate;
     if (reading!==inReading) {
       reading=inReading;
       root.toggleAttribute("data-profile-reading",reading);
@@ -176,17 +194,71 @@ export function createProfileScene(reduced) {
     }
     if (reduced.matches) return;
     for (const record of reveals) {
-      const top=record.top-scroll;
-      const visible=ease(clamp((height*.995-top)/(height*.24),0,1));
+      const top=record.top-record.layer.y, height=viewHeight;
+      const entrance=record.type==="paper" ? .93 : 1;
+      const visible=ease(clamp((height*entrance-top)/(height*.24),0,1));
       const rise=1-visible;
-      const drift=record.type==="image" ? 7*clamp((top-height*.4)/(height*.65),-1,1) : 0;
-      const depth=record.type==="image" ? 28 : record.type==="paper" ? 21 : record.type==="heading" ? 15 : 11;
-      const amount=+(rise*depth+drift).toFixed(2);
-      if (amount===record.amount) continue;
-      record.el.style.setProperty("--ink-rise",amount+"px");
-      record.el.style.setProperty("--ink-opacity",(.16+.84*visible).toFixed(3));
-      record.amount=amount;
+      const image=record.type==="image", heading=record.type==="heading";
+      const drift=image ? 9*clamp((top-height*.4)/(height*.65),-1,1) : 0;
+      const lag=(scrollTop-record.layer.y)*(image ? .23 : heading ? .10 : .065);
+      const depth=image ? 30 : record.type==="paper" ? 23 : heading ? 16 : 11;
+      const x=heading ? +(-headingSlide*rise).toFixed(2) : 0;
+      const y=+(rise*depth+drift+lag).toFixed(2);
+      const opacity=+(.20+.80*visible).toFixed(3);
+      if (x!==record.x) record.el.style.setProperty("--ink-x",x+"px");
+      if (y!==record.y) record.el.style.setProperty("--ink-rise",y+"px");
+      if (opacity!==record.opacity) record.el.style.setProperty("--ink-opacity",String(opacity));
+      record.x=x; record.y=y; record.opacity=opacity;
     }
   }
-  return {measure,update,get fraction(){ return fraction; }};
+
+  // A monotone exponential settles at the same pose from either direction.
+  // The compositor can draw text at the display rate while the aurora samples at 30 Hz.
+  function follow(value,target,rate,dt,epsilon) {
+    const next=target+(value-target)*Math.exp(-rate*dt);
+    return Math.abs(next-target)<epsilon ? target : next;
+  }
+  function setPan(title,figure) {
+    if (title!==titlePan) track.style.setProperty("--name-pan",(9*title).toFixed(2)+"px");
+    if (figure!==figurePan) track.style.setProperty("--face-pan",(-14*figure).toFixed(2)+"px");
+    titlePan=title; figurePan=figure;
+  }
+  function schedule() {
+    const moving=titlePan!==aim || figurePan!==aim || layers.some(layer=>layer.y!==scrollTop);
+    if (moving && !frame && !document.hidden && !reduced.matches) frame=requestAnimationFrame(advance);
+    if (!moving) last=0;
+  }
+  function advance(now) {
+    frame=0;
+    if (document.hidden || reduced.matches) { last=0; return; }
+    const dt=last ? clamp((now-last)/1000,0,.10) : 1/60;
+    last=now;
+    for (const layer of layers) layer.y=follow(layer.y,scrollTop,layer.rate,dt,.12);
+    setPan(follow(titlePan,aim,8,dt,.001),follow(figurePan,aim,4.8,dt,.001));
+    paint();
+    schedule();
+  }
+  function update(scroll,height,instant=false) {
+    scrollTop=scroll; viewHeight=Math.max(1,height); fraction=phaseAt(scroll);
+    if (scroll-start>6) track.removeAttribute("data-arrival");
+    if (instant || needsSync || reduced.matches || document.hidden) {
+      if (frame) cancelAnimationFrame(frame);
+      frame=last=0; needsSync=false;
+      for (const layer of layers) layer.y=scroll;
+      if (!panScale || reduced.matches) aim=0;
+      setPan(aim,aim);
+    } else {
+      for (const layer of layers) {
+        const limit=Math.min(layer.limit,viewHeight*.18);
+        layer.y=clamp(layer.y,scroll-limit,scroll+limit);
+      }
+    }
+    paint();
+    schedule();
+  }
+  function point(x) {
+    aim=panScale*x;
+    schedule();
+  }
+  return {measure,update,point,get fraction(){ return fraction; }};
 }

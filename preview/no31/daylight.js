@@ -1,5 +1,5 @@
 import {createAurora} from "./aurora-silk.js?v=7";
-import {createProfileScene} from "./profile-motion.js?v=7";
+import {createProfileScene} from "./profile-motion.js?v=8";
 import {connectSectionTravel} from "./section-travel.js?v=2";
 
 (() => {
@@ -55,9 +55,9 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
     if (elapsed>=.0315) {
       const dt=Math.min(elapsed,.10);
       time+=dt; last=now;
-      travel+=(progress-travel)*(1-Math.exp(-dt*6));
+      travel+=(progress-travel)*(1-Math.exp(-dt*4.5));
       const distance=scene.fraction-introTravel;
-      introTravel+=distance*(1-Math.exp(-dt*13));
+      introTravel+=distance*(1-Math.exp(-dt*4.6));
       const follow=1-Math.exp(-dt*3.1);
       pointerX+=(targetX-pointerX)*follow;
       pointerY+=(targetY-pointerY)*follow;
@@ -67,7 +67,10 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
         header.style.setProperty("--glint-x",glint+"%");
         lens.style.setProperty("--glint-x",glint+"%");
       }
-      sky.draw(time,travel,pointerX,pointerY,introTravel,clamp(distance*3,-1,1));
+      // An immediate fraction gives the light a short impulse. The rest of
+      // its deformation settles behind the portrait, even after the wheel stops.
+      const lightFold=.17*scene.fraction+.83*introTravel;
+      sky.draw(time,travel,pointerX,pointerY,lightFold,clamp(distance*3,-1,1));
     }
     schedule();
   }
@@ -89,16 +92,21 @@ import {connectSectionTravel} from "./section-travel.js?v=2";
   }
   function queueLayout() { if (!layoutPending) layoutPending=requestAnimationFrame(resize); }
   window.addEventListener("pointermove",e=>{
-    if (e.pointerType!=="mouse" || !fine.matches || reduced.matches) return;
+    if (e.pointerType!=="mouse") { center(); return; }
+    if (!fine.matches || reduced.matches) return;
     targetX=clamp(2*e.clientX/window.innerWidth-1,-1,1);
     targetY=clamp(2*e.clientY/window.innerHeight-1,-1,1);
+    scene.point(targetX);
   },{passive:true});
-  function center() { targetX=targetY=0; }
+  function center() { targetX=targetY=0; scene.point(0); }
   document.documentElement.addEventListener("pointerleave",center);
   window.addEventListener("blur",center);
   fine.addEventListener("change",center);
   reduced.addEventListener("change",queueLayout);
-  document.addEventListener("visibilitychange",resetClock);
+  document.addEventListener("visibilitychange",()=>{
+    scene.update(window.scrollY,window.innerHeight,true);
+    resetClock();
+  });
   window.addEventListener("resize",queueLayout);
   window.addEventListener("pageshow",queueLayout);
   resize();

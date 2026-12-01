@@ -79,16 +79,16 @@ img { display: block; max-width: 100%; }
   padding-block: clamp(3rem,7vh,5.5rem) clamp(4.1rem,8.8vh,6.5rem);
 }
 .identity, .biography { display: contents; }
-.intro-piece { --pose-x: 0px; --pose-y: 0px; --growth: 0; --arc-x: 0px; --arc-y: 0px; transform-origin: 0 0; }
+.intro-piece { --pose-x: 0px; --pose-y: 0px; --pan: 0px; --growth: 0; --arc-x: 0px; --arc-y: 0px; transform-origin: 0 0; }
 .intro-track[data-stage] .intro-piece {
-  transform: translate3d(calc(var(--pose-x) * var(--move) + var(--arc-x) * var(--curve,var(--bow))),calc(var(--pose-y) * var(--move) + var(--arc-y) * var(--curve,var(--bow))),0) scale(calc(1 + var(--growth) * var(--size)));
+  transform: translate3d(calc((var(--pose-x) + var(--pan)) * var(--move) + var(--arc-x) * var(--curve,var(--bow))),calc(var(--pose-y) * var(--move) + var(--arc-y) * var(--curve,var(--bow))),0) scale(calc(1 + var(--growth) * var(--size)));
 }
-.identity h1 { grid-area: name; align-self: center; --move: var(--name-move); --size: var(--name-size); width: max-content; max-width: 100%; color: #29363b; font: 560 clamp(4.65rem,7.1vw,6.7rem)/1.06 var(--display); letter-spacing: -.055em; white-space: nowrap; }
+.identity h1 { grid-area: name; align-self: center; --pan: var(--name-pan,0px); --move: var(--name-move); --size: var(--name-size); width: max-content; max-width: 100%; color: #29363b; font: 560 clamp(4.65rem,7.1vw,6.7rem)/1.06 var(--display); letter-spacing: -.055em; white-space: nowrap; }
 .name-en { display: inline-block; }
 .name-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
 .name-zh { display: inline-block; font: 500 .28em/1.14 "Pei Profile Han","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; letter-spacing: .035em; color: #48575d; margin-inline-start: .08em; vertical-align: .11em; }
 .focus { grid-area: focus; --move: var(--focus-move); --size: var(--copy-size); margin-top: 1.3rem; color: var(--muted); font-size: clamp(1.12rem,1.53vw,1.38rem); line-height: 1.45; letter-spacing: -.018em; max-width: 28rem; }
-.portrait-lens { grid-area: face; align-self: center; --move: var(--face-move); --size: var(--face-move); --curve: var(--face-bow); position: relative; top: var(--face-rest-y,0px); width: 108px; height: 108px; border-radius: 50%; }
+.portrait-lens { grid-area: face; align-self: center; --pan: var(--face-pan,0px); --move: var(--face-move); --size: var(--face-move); --curve: var(--face-bow); position: relative; top: var(--face-rest-y,0px); width: 108px; height: 108px; border-radius: 50%; }
 .portrait { width: 100%; height: 100%; object-fit: cover; object-position: 43% 38%; border-radius: inherit; }
 .portrait-lens::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(ellipse at var(--glint-x,28%) -26%,rgba(255,255,255,.17),transparent 56%); box-shadow: inset 0 0 0 .6px rgba(255,255,255,.38),0 .8px 3px rgba(44,53,62,.09); }
 .bio-copy { grid-area: bio; margin-top: 1.3rem; --move: var(--copy-move); --size: var(--copy-size); }
@@ -117,7 +117,7 @@ main h2 { color: var(--heading); font: 550 clamp(2.1rem,3.2vw,3.1rem)/1.13 var(-
 .honors { min-height: calc(100vh - var(--header-height) - 6.5rem); min-height: calc(100svh - var(--header-height) - 6.5rem); align-content: start; }
 .footer { padding-block: .15rem max(5.5rem,calc(4rem + env(safe-area-inset-bottom))); display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; color: var(--muted); font-size: .87rem; }
 .reading-stop { position: absolute; top: calc(var(--intro-run,0px) + 1.4rem); height: 1px; width: 1px; pointer-events: none; }
-:root[data-profile-motion] :is([data-reveal],.record li) { opacity: var(--ink-opacity,1); transform: translate3d(0,var(--ink-rise,0px),0); }
+:root[data-profile-motion] :is([data-reveal],.record li) { opacity: var(--ink-opacity,1); transform: translate3d(var(--ink-x,0px),var(--ink-rise,0px),0); }
 :root[data-profile-motion] :is([data-reveal],.record li):focus-within { opacity: 1; }
 :root[data-profile-measuring] :is(.intro-piece,[data-reveal],.record li) { transform: none !important; translate: none !important; }
 .intro-track[data-arrival] :is(h1,.focus,.portrait-lens,.bio-copy,.social) { animation: intro-ink .68s cubic-bezier(.2,.72,.2,1) backwards; }
