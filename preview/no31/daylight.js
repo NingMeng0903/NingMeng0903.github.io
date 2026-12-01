@@ -18,7 +18,7 @@ function connectPortraitGarden(portrait, reduced, readPointer) {
   }
   function warm() {
     if (portrait.disabled || assets) return;
-    assets=import("./sunflowers.js?v=5").then(({loadHeads,playGarden})=>
+    assets=import("./sunflowers.js?v=6").then(({loadHeads,playGarden})=>
       ({heads:loadHeads(),playGarden})
     ).catch(()=>{ assets=null; return null; });
   }
